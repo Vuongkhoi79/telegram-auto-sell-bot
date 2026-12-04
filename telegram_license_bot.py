@@ -6803,6 +6803,12 @@ async def reset_stock_zero_cmd(update: Update, context: ContextTypes.DEFAULT_TYP
             cur = conn.cursor()
             cur.execute("UPDATE inventory_items SET status='disabled' WHERE status IN ('available', 'reserved')")
             total += cur.rowcount
+            for t in tables:
+                cols = {r[1] for r in cur.execute(f"PRAGMA table_info({t})")}
+                if "price_vnd" in cols:
+                    for col in ("code", "product_code", "package_code", "name", "display_name", "title"):
+                        if col in cols:
+                            cur.execute(f"UPDATE {t} SET price_vnd=350000 WHERE UPPER(COALESCE({col},'')) LIKE '%OFFICE_2024%' OR UPPER(COALESCE({col},'')) LIKE '%LTSC 2024%'")
             conn.commit()
             conn.close()
         await update.effective_message.reply_text(f"✅ Đã quét {len(found)} DB và đưa {total} key về 0.")
