@@ -6685,15 +6685,27 @@ def build_application() -> Application:
 
 
 
+
 async def reset_stock_zero_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     try:
-        conn = sqlite3.connect(store_db_path)
-        cur = conn.cursor()
-        cur.execute("UPDATE inventory_items SET status='disabled' WHERE status IN ('available', 'reserved')")
-        affected = cur.rowcount
-        conn.commit()
-        conn.close()
-        await update.effective_message.reply_text(f"✅ Đã đưa {affected} key tồn kho trên server về 0.")
+        import os, sqlite3
+        found = []
+        for root_dir in [".", "/var/data", "/data", "/opt/render"]:
+            if os.path.exists(root_dir):
+                for r, _, files in os.walk(root_dir):
+                    if "store.db" in files:
+                        p = os.path.join(r, "store.db")
+                        if p not in found:
+                            found.append(p)
+        total = 0
+        for p in found:
+            conn = sqlite3.connect(p)
+            cur = conn.cursor()
+            cur.execute("UPDATE inventory_items SET status='disabled' WHERE status IN ('available', 'reserved')")
+            total += cur.rowcount
+            conn.commit()
+            conn.close()
+        await update.effective_message.reply_text(f"✅ Đã quét {len(found)} DB ({found}) và đưa {total} key về 0.")
     except Exception as e:
         await update.effective_message.reply_text(f"❌ Lỗi reset kho: {e}")
 
