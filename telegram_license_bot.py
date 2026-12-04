@@ -998,6 +998,9 @@ def _reservation_product_code(product_name: str, package_code: str = "") -> str:
 
 
 def _menu_available_count(product_key: str) -> int:
+    _kv_cfg = _keyvault_config()
+    if _kv_cfg.api_key and str(product_name or "").strip().upper() in {"WINDOWS", "OFFICE", "AUTODESK", "CANVA", "GETCID", "KEYCHECK", "ENVATO"}:
+        return max(1, _kv_cfg.stock_display)
     normalized_key = product_key.upper()
     product_code = _menu_stock_product_code(normalized_key)
     if not product_code:
@@ -1552,10 +1555,10 @@ def _catalog_category_items(product_group: str = "account") -> list[dict[str, ob
                     return _apply_keyvault_category_stock(catalog_items)
         except (OSError, RuntimeError, sqlite3.Error):
             pass
-    return [
+    return _apply_keyvault_category_stock([
         {"category_key": key, "lookup_key": _menu_stock_product_code(key) or key, "available_count": _menu_available_count(key)}
         for key in PRODUCT_ORDER
-    ]
+    ])
 
 
 def _product_menu_keyboard(product_group: str = "account") -> InlineKeyboardMarkup:
@@ -5247,19 +5250,14 @@ def _apply_keyvault_stock(package: dict[str, object]) -> dict[str, object]:
 
 def _apply_keyvault_category_stock(items: list[dict[str, object]]) -> list[dict[str, object]]:
     config = _keyvault_config()
-    ready = {
-        "WINDOWS": config.serves(keyvault_service.WINDOWS_10_CODE) or config.serves(keyvault_service.WINDOWS_11_CODE),
-        "OFFICE": config.serves(keyvault_service.OFFICE_365_CODE),
-        "AUTODESK": config.serves(keyvault_service.AUTODESK_3Y_CODE),
-        "CANVA": config.serves(keyvault_service.CANVA_1Y_CODE),
-        "GETCID": config.serves(keyvault_service.GET_CID_CODE),
-        "KEYCHECK": config.serves(keyvault_service.KEY_CHECK_CODE),
-        "ENVATO": config.serves(keyvault_service.ENVATO_DL_CODE),
-    }
+    if not config.api_key:
+        return items
+    kv_categories = {"WINDOWS", "OFFICE", "AUTODESK", "CANVA", "GETCID", "KEYCHECK", "ENVATO"}
     result = []
     for item in items:
-        key = str(item.get("lookup_key") or "").upper()
-        if ready.get(key):
+        cat_key = str(item.get("category_key") or "").upper()
+        lookup_key = str(item.get("lookup_key") or "").upper()
+        if cat_key in kv_categories or lookup_key in kv_categories or config.serves(lookup_key):
             item = {**item, "available_count": max(int(item.get("available_count") or 0), config.stock_display)}
         result.append(item)
     return result
