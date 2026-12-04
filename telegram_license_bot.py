@@ -5281,6 +5281,12 @@ def _apply_keyvault_stock(package: dict[str, object]) -> dict[str, object]:
         if val and (config.serves(val) or val.startswith(kv_prefixes)):
             return {**package, "available_count": max(int(package.get("available_count") or 0), config.stock_display)}
     return package
+    kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
+    for key_field in ("package_code", "product_code", "code"):
+        val = str(package.get(key_field) or "").strip().upper()
+        if val and (config.serves(val) or val.startswith(kv_prefixes)):
+            return {**package, "available_count": max(int(package.get("available_count") or 0), config.stock_display)}
+    return package
 
 
 def _apply_keyvault_category_stock(items: list[dict[str, object]]) -> list[dict[str, object]]:
