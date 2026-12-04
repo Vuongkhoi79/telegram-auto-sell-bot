@@ -3206,11 +3206,11 @@ def _packages_for_product(product_name: str) -> list[dict[str, object]]:
         return _capcut_package_rows(packages)
     if not packages:
         kv_defaults = {
-            "AUTODESK": [{"id": "AUTODESK_3Y", "product_code": "AUTODESK_3Y", "package_code": "AUTODESK_3Y", "display_name": "Autodesk All Apps 3 Năm (Invite Email)", "price_vnd": 500000, "available_count": 99}],
-            "CANVA": [{"id": "CANVA_1Y", "product_code": "CANVA_1Y", "package_code": "CANVA_1Y", "display_name": "Canva Pro 1 Năm (Invite Email)", "price_vnd": 150000, "available_count": 99}],
-            "GETCID": [{"id": "GET_CID", "product_code": "GET_CID", "package_code": "GET_CID", "display_name": "Lấy mã Get CID Windows/Office (1 lượt)", "price_vnd": 15000, "available_count": 99}],
-            "KEYCHECK": [{"id": "KEY_CHECK", "product_code": "KEY_CHECK", "package_code": "KEY_CHECK", "display_name": "Check mã lỗi & lượt kích hoạt Key (1 lượt)", "price_vnd": 10000, "available_count": 99}],
-            "ENVATO": [{"id": "ENVATO_DOWNLOAD", "product_code": "ENVATO_DOWNLOAD", "package_code": "ENVATO_DOWNLOAD", "display_name": "Tải file Envato Elements / Freepik (1 lượt)", "price_vnd": 100000, "available_count": 99}],
+            "AUTODESK": [{"id": "AUTODESK_3Y", "product_code": "AUTODESK_3Y", "package_code": "AUTODESK_3Y", "display_name": "Autodesk All Apps 3 N\u0103m (Invite Email)", "price_vnd": 500000, "available_count": 99}],
+            "CANVA": [{"id": "CANVA_1Y", "product_code": "CANVA_1Y", "package_code": "CANVA_1Y", "display_name": "Canva Pro 1 N\u0103m (Invite Email)", "price_vnd": 150000, "available_count": 99}],
+            "GETCID": [{"id": "GET_CID", "product_code": "GET_CID", "package_code": "GET_CID", "display_name": "L\u1ea5y m\u00e3 Get CID Windows/Office (1 l\u01b0\u1ee3t)", "price_vnd": 15000, "available_count": 99}],
+            "KEYCHECK": [{"id": "KEY_CHECK", "product_code": "KEY_CHECK", "package_code": "KEY_CHECK", "display_name": "Check m\u00e3 l\u1ed7i & l\u01b0\u1ee3t k\u00edch ho\u1ea1t Key (1 l\u01b0\u1ee3t)", "price_vnd": 10000, "available_count": 99}],
+            "ENVATO": [{"id": "ENVATO_DOWNLOAD", "product_code": "ENVATO_DOWNLOAD", "package_code": "ENVATO_DOWNLOAD", "display_name": "T\u1ea3i file Envato Elements / Freepik (1 l\u01b0\u1ee3t)", "price_vnd": 100000, "available_count": 99}],
         }
         lookup = _catalog_lookup_key(product_name)
         if lookup in kv_defaults:
@@ -3790,8 +3790,13 @@ async def _send_product_detail(update: Update, context: ContextTypes.DEFAULT_TYP
         except (OSError, RuntimeError, sqlite3.Error):
             has_packages = False
         if has_packages:
-            text = _package_text(product_name)
-            keyboard = _package_keyboard(product_name)
+            try:
+                text = _package_text(product_name)
+                keyboard = _package_keyboard(product_name)
+            except Exception as _exc:
+                logger.exception("Error building package detail for %s: %s", product_name, _exc)
+                text = f"\U0001f48e {product_name}\n\n\U0001f447 Ch\u1ecdn g\u00f3i"
+                keyboard = _package_keyboard(product_name)
             await _safe_edit_or_send(update, text, keyboard, edit=edit)
             return
         product_info = get_product_display_info(product_name)
@@ -4479,6 +4484,9 @@ def _paid_license_prompt_text(product_id: str) -> str:
 
 
 def _get_package_info(product_key: str, package_key: str) -> dict[str, object] | None:
+    for _pkg in _packages_for_product(product_name):
+        if str(_pkg.get("package_code") or _pkg.get("product_code") or "").strip().upper() == str(package_name or "").strip().upper():
+            return _pkg
     package = _get_package_info_base(product_key, package_key)
     return _apply_keyvault_stock(package) if package else package
 
