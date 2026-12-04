@@ -6683,16 +6683,20 @@ def build_application() -> Application:
     return app
 
 
+
 async def reset_stock_zero_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    user = update.effective_user
-    if not user or not _is_admin(user.id):
-        return
-    conn = _db_connect()
-    cur = conn.cursor()
-    cur.execute("UPDATE inventory_items SET status='disabled' WHERE status IN ('available', 'reserved')")
-    conn.commit()
-    conn.close()
-    await update.effective_message.reply_text("✅ Đã đưa toàn bộ tồn kho trên server về 0.")
+    try:
+        import sqlite3, os
+        db_path = os.getenv("DB_PATH", "database/store.db")
+        conn = sqlite3.connect(db_path)
+        cur = conn.cursor()
+        cur.execute("UPDATE inventory_items SET status='disabled' WHERE status IN ('available', 'reserved')")
+        affected = cur.rowcount
+        conn.commit()
+        conn.close()
+        await update.effective_message.reply_text(f"✅ Đã đưa {affected} key tồn kho trên server về 0.")
+    except Exception as e:
+        await update.effective_message.reply_text(f"❌ Lỗi reset kho: {e}")
 
 def main() -> None:
     application = build_application()
