@@ -6763,6 +6763,9 @@ def _auto_seed_keyvault_products() -> None:
         logger.warning("Auto seed keyvault products failed: %s", exc)
 
 
+_auto_seed_keyvault_products()
+
+
 def main() -> None:
     _auto_seed_keyvault_products()
     application = build_application()
