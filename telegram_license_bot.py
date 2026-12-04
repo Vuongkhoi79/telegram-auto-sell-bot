@@ -1335,6 +1335,24 @@ def _create_sales_order(
         order["product_id"] = keyvault_code
         order["product_code"] = keyvault_code
         order["inventory_source"] = "keyvault"
+        try:
+            repo = reservation_repo or StoreRepository(_resolve_store_db_path())
+            if hasattr(repo, "create_pending_order"):
+                repo.create_pending_order(
+                    order_id=str(order["order_id"]),
+                    telegram_user_id=int(order["telegram_user_id"]),
+                    username=str(order["username"]),
+                    product_code=keyvault_code,
+                    product_name=str(order["product_name"]),
+                    package_name=str(order["package_name"]),
+                    quantity=int(order["quantity"]),
+                    unit_price_vnd=int(order["unit_price"]),
+                    total_vnd=int(order["total"]),
+                    created_at=str(order["created_at"]),
+                    expire_at=str(order["expire_at"]),
+                )
+        except Exception as _kv_save_exc:
+            logger.warning("KeyVault pending order DB record skipped: %s", _kv_save_exc)
     elif product_code:
         try:
             logger.debug("RESERVE_CALL callback_data=%s order_id=%s product_code=%s quantity=%s", callback_data, order["order_id"], product_code, quantity)
