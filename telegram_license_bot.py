@@ -266,6 +266,11 @@ TELEGRAM_PRODUCT_CODE_MAP = {
     "VEO3": "VEO3-1M-PRIVATE",
     "VEO3 ULTRA": "VEO3-1M-PRIVATE",
     "VIEWMAX": "VIEWMAX-1M-PRIVATE",
+    "AUTODESK": "AUTODESK_3Y",
+    "CANVA": "CANVA_1Y",
+    "GETCID": "GET_CID",
+    "KEYCHECK": "KEY_CHECK",
+    "ENVATO": "ENVATO_DOWNLOAD",
 }
 _SQLITE_FALLBACK_LOGGED: set[str] = set()
 
@@ -974,6 +979,14 @@ def _menu_stock_product_code(product_key: str) -> str | None:
         return "VIEWMAX"
     if normalized_key.startswith("ARTLIST"):
         return "ARTLIST"
+    if normalized_key.startswith("AUTODESK"):
+        return "AUTODESK"
+    if normalized_key.startswith("GETCID") or normalized_key.startswith("GET_CID"):
+        return "GETCID"
+    if normalized_key.startswith("KEYCHECK") or normalized_key.startswith("KEY_CHECK"):
+        return "KEYCHECK"
+    if normalized_key.startswith("ENVATO"):
+        return "ENVATO"
     if normalized_key.startswith("KREA"):
         return "KREA"
     if normalized_key.startswith("KLING"):
