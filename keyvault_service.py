@@ -1,0 +1,279 @@
+"""KeyVault24 API integration (Office 365 accounts + Windows key cloning).
+
+Only products that are explicitly configured are served through KeyVault24;
+everything else keeps using the internal SQLite inventory.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import re
+import secrets
+from dataclasses import dataclass, field
+from typing import Any, Mapping
+
+import httpx
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_BASE_URL = "https://api.keyvault24.com"
+DEFAULT_O365_DOMAIN = "365tr.top"
+DEFAULT_TIMEOUT_SECONDS = 30.0
+DEFAULT_STOCK_DISPLAY = 99
+PLACEHOLDER_API_KEYS = {"", "THAY_KEY_DAY_DU_CUA_BAN_VAO_DAY"}
+
+OFFICE_365_CODE = "OFFICE_365_PLUS_12M"
+WINDOWS_10_CODE = "WINDOWS_10"
+WINDOWS_11_CODE = "WINDOWS_11"
+WINDOWS_LABELS = {WINDOWS_10_CODE: "Windows 10", WINDOWS_11_CODE: "Windows 11"}
+KEYVAULT_PRODUCT_CODES = frozenset({OFFICE_365_CODE, WINDOWS_10_CODE, WINDOWS_11_CODE})
+
+
+class KeyVaultError(RuntimeError):
+    """Base error; message is safe to show to admins (never contains the API key)."""
+
+    def __init__(self, message: str, *, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+
+
+class KeyVaultConfigError(KeyVaultError):
+    pass
+
+
+class KeyVaultInsufficientCreditError(KeyVaultError):
+    pass
+
+
+class KeyVaultAPIError(KeyVaultError):
+    pass
+
+
+def normalize_product_code(raw: object) -> str:
+    text = re.sub(r"[\s_-]+", "_", str(raw or "").strip().upper())
+    if text.startswith("OFFICE_365"):
+        return OFFICE_365_CODE
+    if text.startswith("WINDOWS_10"):
+        return WINDOWS_10_CODE
+    if text.startswith("WINDOWS_11"):
+        return WINDOWS_11_CODE
+    return ""
+
+
+def order_product_code(order: Mapping[str, Any]) -> str:
+    for name in ("product_code", "package_code", "product_id", "package_name", "product_name"):
+        code = normalize_product_code(order.get(name))
+        if code:
+            return code
+    return ""
+
+
+@dataclass(frozen=True)
+class KeyVaultConfig:
+    api_key: str = ""
+    base_url: str = DEFAULT_BASE_URL
+    o365_domain: str = DEFAULT_O365_DOMAIN
+    win10_master_key: str = ""
+    win11_master_key: str = ""
+    timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS
+    stock_display: int = DEFAULT_STOCK_DISPLAY
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str] | None = None) -> "KeyVaultConfig":
+        src = os.environ if env is None else env
+
+        def get(name: str, default: str = "") -> str:
+            return str(src.get(name, default) or "").strip()
+
+        try:
+            timeout = float(get("KEYVAULT_TIMEOUT_SECONDS", str(DEFAULT_TIMEOUT_SECONDS)))
+        except ValueError:
+            timeout = DEFAULT_TIMEOUT_SECONDS
+        try:
+            stock = int(get("KEYVAULT_STOCK_DISPLAY", str(DEFAULT_STOCK_DISPLAY)))
+        except ValueError:
+            stock = DEFAULT_STOCK_DISPLAY
+        return cls(
+            api_key=get("KEYVAULT_API_KEY"),
+            base_url=(get("KEYVAULT_BASE_URL", DEFAULT_BASE_URL) or DEFAULT_BASE_URL).rstrip("/"),
+            # Explicitly empty KEYVAULT_O365_DOMAIN => omit the field (API picks default tenant).
+            o365_domain=get("KEYVAULT_O365_DOMAIN", DEFAULT_O365_DOMAIN) if "KEYVAULT_O365_DOMAIN" in src else DEFAULT_O365_DOMAIN,
+            win10_master_key=get("KEYVAULT_WIN10_MASTER_KEY"),
+            win11_master_key=get("KEYVAULT_WIN11_MASTER_KEY"),
+            timeout_seconds=timeout if timeout > 0 else DEFAULT_TIMEOUT_SECONDS,
+            stock_display=max(stock, 0),
+        )
+
+    @property
+    def has_api_key(self) -> bool:
+        return self.api_key.upper() not in PLACEHOLDER_API_KEYS
+
+    def master_key_for(self, product_code: str) -> str:
+        return {WINDOWS_10_CODE: self.win10_master_key, WINDOWS_11_CODE: self.win11_master_key}.get(product_code, "")
+
+    def serves(self, product_code: object) -> bool:
+        """True when this product must be delivered through KeyVault24."""
+        code = normalize_product_code(product_code)
+        if not code or not self.has_api_key:
+            return False
+        if code == OFFICE_365_CODE:
+            return True
+        return bool(self.master_key_for(code))
+
+
+@dataclass
+class KeyVaultResult:
+    ok: bool
+    product_code: str
+    delivery_text: str = ""
+    message: str = ""
+    issued: int = 0
+    requested: int = 0
+    credit_problem: bool = False
+
+
+def build_o365_payload(order: Mapping[str, Any], index: int, domain: str) -> dict[str, str]:
+    base = re.sub(r"[^a-z0-9]", "", str(order.get("order_id", "")).lower())[-18:] or "order"
+    username = f"kh{base}{index + 1}{secrets.token_hex(2)}"
+    payload = {"first_name": "Khach", "last_name": "Hang", "username": username}
+    if domain:
+        payload["domain"] = domain
+    return payload
+
+
+def _error_detail(response: httpx.Response) -> str:
+    try:
+        body = response.json()
+    except ValueError:
+        return (response.text or "").strip()[:200] or f"HTTP {response.status_code}"
+    if isinstance(body, dict):
+        for key in ("message", "error", "detail"):
+            value = body.get(key)
+            if isinstance(value, dict):
+                value = value.get("message")
+            if isinstance(value, str) and value.strip():
+                return value.strip()[:200]
+    return f"HTTP {response.status_code}"
+
+
+_CREDIT_WORDS = ("credit", "balance", "insufficient", "funds", "số dư")
+
+
+def format_o365(items: list[dict[str, str]]) -> str:
+    blocks = []
+    for number, item in enumerate(items, start=1):
+        lines = [f"📦 Tài khoản #{number}"] if len(items) > 1 else []
+        lines += ["Email:", item["email"], "", "Password:", item["password"], "", "Login:", "https://portal.office.com"]
+        blocks.append("\n".join(lines))
+    return "\n\n━━━━━━━━━━━━━━\n\n".join(blocks)
+
+
+def format_windows(product_code: str, keys: list[str]) -> str:
+    version = WINDOWS_LABELS.get(product_code, product_code)
+    blocks = []
+    for number, key in enumerate(keys, start=1):
+        lines = [f"📦 Key #{number}"] if len(keys) > 1 else []
+        lines += ["🔑 Product Key:", key, "", "📦 Phiên bản:", version, "", "🛡 Bảo hành:", "Trọn đời"]
+        blocks.append("\n".join(lines))
+    return "\n\n━━━━━━━━━━━━━━\n\n".join(blocks)
+
+
+class KeyVaultClient:
+    def __init__(self, config: KeyVaultConfig | None = None, *, transport: httpx.AsyncBaseTransport | None = None) -> None:
+        self.config = config or KeyVaultConfig.from_env()
+        self._transport = transport
+
+    async def _post(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+        if not self.config.has_api_key:
+            raise KeyVaultConfigError("Chưa cấu hình KEYVAULT_API_KEY thật trong .env.")
+        headers = {
+            "Authorization": f"Bearer {self.config.api_key}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        }
+        try:
+            async with httpx.AsyncClient(timeout=self.config.timeout_seconds, transport=self._transport) as client:
+                response = await client.post(f"{self.config.base_url}{path}", json=payload, headers=headers)
+        except httpx.TimeoutException as exc:
+            raise KeyVaultAPIError(f"KeyVault24 không phản hồi kịp ({path}).") from exc
+        except httpx.HTTPError as exc:
+            raise KeyVaultAPIError(f"Không kết nối được KeyVault24 ({path}): {type(exc).__name__}") from exc
+
+        if response.status_code >= 400:
+            detail = _error_detail(response)
+            status = response.status_code
+            if status == 401:
+                raise KeyVaultConfigError("KeyVault24 từ chối xác thực (401): kiểm tra KEYVAULT_API_KEY.", status_code=status)
+            if status == 402 or (status in (400, 403, 422) and any(w in detail.lower() for w in _CREDIT_WORDS)):
+                raise KeyVaultInsufficientCreditError(f"KeyVault24 HẾT CREDIT/không đủ số dư ({status}): {detail}", status_code=status)
+            raise KeyVaultAPIError(f"KeyVault24 lỗi HTTP {status} tại {path}: {detail}", status_code=status)
+        try:
+            body = response.json()
+        except ValueError as exc:
+            raise KeyVaultAPIError(f"KeyVault24 trả về dữ liệu không phải JSON ({path}).") from exc
+        if not isinstance(body, dict):
+            raise KeyVaultAPIError(f"KeyVault24 trả về JSON không đúng định dạng ({path}).")
+        return body
+
+    async def create_o365_user(self, order: Mapping[str, Any], index: int = 0) -> dict[str, str]:
+        domain = self.config.o365_domain
+        payload = build_o365_payload(order, index, domain)
+        try:
+            body = await self._post("/v1/o365/users", payload)
+        except KeyVaultAPIError as exc:
+            # Account without the custom domain: drop "domain" so the API picks its default tenant.
+            if domain and exc.status_code in (400, 403, 404, 422) and "domain" in str(exc).lower():
+                logger.warning("KEYVAULT24 domain %s rejected; retrying without domain", domain)
+                payload.pop("domain", None)
+                body = await self._post("/v1/o365/users", payload)
+            else:
+                raise
+        data = body.get("data") if isinstance(body.get("data"), dict) else body
+        email = str(data.get("email") or "").strip()
+        password = str(data.get("password") or "").strip()
+        if not email or not password:
+            raise KeyVaultAPIError("Phản hồi /v1/o365/users thiếu email hoặc password.")
+        return {
+            "email": email,
+            "password": password,
+            "display_name": str(data.get("display_name") or ""),
+            "status": str(data.get("status") or ""),
+        }
+
+    async def clone_windows_keys(self, product_code: str, count: int) -> list[str]:
+        master = self.config.master_key_for(product_code)
+        if not master:
+            raise KeyVaultConfigError(f"Chưa cấu hình master key cho {product_code} trong .env.")
+        body = await self._post("/v1/variations", {"key": master, "count": count})
+        raw_keys = body.get("keys")
+        keys = [str(k).strip() for k in raw_keys if str(k).strip()] if isinstance(raw_keys, list) else []
+        if len(keys) < count:
+            raise KeyVaultAPIError(f"Phản hồi /v1/variations chỉ có {len(keys)}/{count} key.")
+        logger.warning("KEYVAULT24 variations ok product=%s count=%s order_code=%s", product_code, count, body.get("order_code", ""))
+        return keys[:count]
+
+    async def fulfill(self, order: Mapping[str, Any]) -> KeyVaultResult:
+        code = order_product_code(order)
+        quantity = max(1, int(order.get("quantity", 1) or 1))
+        if not code:
+            return KeyVaultResult(False, "", message="Sản phẩm không thuộc KeyVault24.", requested=quantity)
+        o365_items: list[dict[str, str]] = []
+        keys: list[str] = []
+        try:
+            if code == OFFICE_365_CODE:
+                for index in range(quantity):
+                    o365_items.append(await self.create_o365_user(order, index))
+            else:
+                keys = await self.clone_windows_keys(code, quantity)
+        except KeyVaultError as exc:
+            issued = len(o365_items)
+            text = format_o365(o365_items) if o365_items else ""
+            logger.error("KEYVAULT24 FAIL order_id=%s product=%s issued=%s/%s: %s", order.get("order_id", ""), code, issued, quantity, exc)
+            return KeyVaultResult(
+                False, code, delivery_text=text, message=str(exc), issued=issued, requested=quantity,
+                credit_problem=isinstance(exc, KeyVaultInsufficientCreditError),
+            )
+        text = format_o365(o365_items) if code == OFFICE_365_CODE else format_windows(code, keys)
+        issued = len(o365_items) or len(keys)
+        return KeyVaultResult(True, code, delivery_text=text, message=f"Đã giao {issued} sản phẩm qua KeyVault24.", issued=issued, requested=quantity)

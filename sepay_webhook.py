@@ -210,7 +210,7 @@ def start_sepay_webhook_server(application, fulfill_order: FulfillOrder, *, host
 
             future = asyncio.run_coroutine_threadsafe(process_sepay_payload(payload, fulfill_order), loop)
             try:
-                result = future.result(timeout=30)
+                result = future.result(timeout=120)
             except Exception as exc:
                 logger.exception("SePay webhook processing failed: %s", exc)
                 self._send_json(500, {"ok": False, "error": "internal_server_error"})

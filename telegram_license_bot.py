@@ -71,6 +71,7 @@ except ModuleNotFoundError as exc:
     CreateVideoProLicenseService = None  # type: ignore[assignment]
     CVP_LICENSE_AVAILABLE = False
     CVP_LICENSE_IMPORT_ERROR = str(exc)
+import keyvault_service
 from repository.store_repository import StoreRepository
 from scripts.import_inventory import IMPORT_COLUMNS, credential_from_row, import_inventory, normalize_import_product_code, read_rows
 from scripts.sales_flow_state import log_sales_state
@@ -1305,8 +1306,14 @@ def _create_sales_order(
         "delivered_at": "",
         "delivery": "",
     }
-    product_code = reservation_product_code if reserve_with_sqlite else ""
-    if product_code:
+    use_keyvault = _keyvault_config().serves(selected_package_code or reservation_product_code)
+    product_code = reservation_product_code if reserve_with_sqlite and not use_keyvault else ""
+    if use_keyvault:
+        keyvault_code = keyvault_service.normalize_product_code(selected_package_code or reservation_product_code)
+        order["product_id"] = keyvault_code
+        order["product_code"] = keyvault_code
+        order["inventory_source"] = "keyvault"
+    elif product_code:
         try:
             logger.debug("RESERVE_CALL callback_data=%s order_id=%s product_code=%s quantity=%s", callback_data, order["order_id"], product_code, quantity)
             assert reservation_repo is not None
@@ -1538,7 +1545,7 @@ def _catalog_category_items(product_group: str = "account") -> list[dict[str, ob
                         )
                         seen_codes.add(lookup_key)
                 if catalog_items:
-                    return catalog_items
+                    return _apply_keyvault_category_stock(catalog_items)
         except (OSError, RuntimeError, sqlite3.Error):
             pass
     return [
@@ -3174,6 +3181,7 @@ def _packages_for_product(product_name: str) -> list[dict[str, object]]:
         packages = StoreRepository(_resolve_store_db_path()).list_packages_by_category(_catalog_lookup_key(product_name))
     except (OSError, RuntimeError, sqlite3.Error):
         return []
+    packages = [_apply_keyvault_stock(package) for package in packages]
     if _catalog_lookup_key(product_name) == "CAPCUT":
         return _capcut_package_rows(packages)
     return packages
@@ -4440,6 +4448,11 @@ def _paid_license_prompt_text(product_id: str) -> str:
 
 
 def _get_package_info(product_key: str, package_key: str) -> dict[str, object] | None:
+    package = _get_package_info_base(product_key, package_key)
+    return _apply_keyvault_stock(package) if package else package
+
+
+def _get_package_info_base(product_key: str, package_key: str) -> dict[str, object] | None:
     product_key_norm = str(product_key or "").strip().upper()
     package_key_norm = str(package_key or "").strip().upper()
     try:
@@ -5215,6 +5228,139 @@ async def cmd_grant_permanent(update: Update, context: ContextTypes.DEFAULT_TYPE
     await _send_license_file(update, result.license_path or (result.record or {}).get("license_file"))
 
 
+def _keyvault_config() -> keyvault_service.KeyVaultConfig:
+    return keyvault_service.KeyVaultConfig.from_env()
+
+
+def _apply_keyvault_stock(package: dict[str, object]) -> dict[str, object]:
+    """KeyVault24 products are generated on demand, so they are always purchasable."""
+    config = _keyvault_config()
+    code = str(package.get("package_code") or package.get("product_code") or "")
+    if config.serves(code):
+        return {**package, "available_count": max(int(package.get("available_count") or 0), config.stock_display)}
+    return package
+
+
+def _apply_keyvault_category_stock(items: list[dict[str, object]]) -> list[dict[str, object]]:
+    config = _keyvault_config()
+    ready = {
+        "WINDOWS": config.serves(keyvault_service.WINDOWS_10_CODE) or config.serves(keyvault_service.WINDOWS_11_CODE),
+        "OFFICE": config.serves(keyvault_service.OFFICE_365_CODE),
+    }
+    result = []
+    for item in items:
+        key = str(item.get("lookup_key") or "").upper()
+        if ready.get(key):
+            item = {**item, "available_count": max(int(item.get("available_count") or 0), config.stock_display)}
+        result.append(item)
+    return result
+
+
+_KEYVAULT_INFLIGHT: set[str] = set()
+
+
+def _order_uses_keyvault(order: dict[str, object]) -> bool:
+    return (
+        str(order.get("delivery_type", "account")) == "account"
+        and str(order.get("inventory_source", "")) == "keyvault"
+    )
+
+
+async def _notify_admins_text(context: ContextTypes.DEFAULT_TYPE, text: str) -> None:
+    for admin_id in context.application.bot_data.get("admin_ids", set()):
+        try:
+            await context.bot.send_message(chat_id=admin_id, text=text)
+        except Exception:  # noqa: BLE001 - never let admin notification break fulfillment
+            logger.exception("Cannot notify admin %s", admin_id)
+
+
+async def _fulfill_keyvault_order(context: ContextTypes.DEFAULT_TYPE, order: dict[str, object]) -> dict[str, object]:
+    order_id = str(order.get("order_id", ""))
+    status = str(order.get("order_status", ""))
+    if status == "delivered" and order.get("delivery"):
+        return {"ok": True, "type": "keyvault", "delivery": order.get("delivery"), "message": "Đơn đã được giao trước đó.", "order": order}
+    if status == "manual_delivery":
+        return {"ok": False, "type": "keyvault", "delivery": "", "message": "Đơn đã giao một phần, cần admin xử lý thủ công.", "order": order}
+    if order_id in _KEYVAULT_INFLIGHT:
+        return {"ok": False, "type": "keyvault", "delivery": "", "message": "Đơn đang được xử lý qua KeyVault24.", "order": order}
+
+    _KEYVAULT_INFLIGHT.add(order_id)
+    try:
+        client = keyvault_service.KeyVaultClient(_keyvault_config())
+        try:
+            result = await client.fulfill(order)
+        except Exception as exc:  # noqa: BLE001 - report any unexpected failure to admins
+            logger.exception("KEYVAULT24 unexpected error order_id=%s", order_id)
+            result = keyvault_service.KeyVaultResult(
+                False, keyvault_service.order_product_code(order),
+                message=f"Lỗi không mong đợi: {type(exc).__name__}",
+            )
+
+        now = _utc_now_iso()
+        customer_id = order.get("telegram_user_id")
+        header = (
+            "💰 Thanh toán thành công\n\n"
+            f"🧾 Đơn hàng: {order_id}\n"
+            f"🎁 Gói: {order.get('package_name', '')}\n"
+            f"📦 Số lượng: {order.get('quantity', '')}"
+        )
+        if result.ok:
+            updated = _update_order(
+                order_id, payment_status="paid", order_status="delivered",
+                paid_at=order.get("paid_at") or now, delivered_at=now, delivery=result.delivery_text,
+            )
+            _record_partner_commission(updated or order)
+            customer_text = f"{header}\n\n🎁 Giao hàng thành công\n\n{result.delivery_text}"
+        else:
+            partial = result.issued > 0
+            updated = _update_order(
+                order_id, payment_status="paid", order_status="manual_delivery" if partial else "paid",
+                paid_at=order.get("paid_at") or now, delivery=result.delivery_text,
+            )
+            if partial:
+                customer_text = (
+                    f"{header}\n\n🎁 Đã giao {result.issued}/{result.requested}:\n\n{result.delivery_text}\n\n"
+                    "Admin sẽ bù phần còn lại cho bạn sớm nhất."
+                )
+                hint = "\n✋ Đã xuất một phần key/tài khoản — KHÔNG gõ /paid lại, hãy bù thủ công."
+            else:
+                customer_text = f"{header}\n\nĐã nhận thanh toán. Admin sẽ xử lý giao hàng cho bạn."
+                hint = (
+                    "\n💳 Có thể do HẾT CREDIT KeyVault24: hãy nạp thêm rồi gõ /paid " + order_id + " để giao lại."
+                    if result.credit_problem
+                    else "\n🔁 Sau khi khắc phục, gõ /paid " + order_id + " để giao lại."
+                )
+            await _notify_admins_text(
+                context,
+                "⚠️ KEYVAULT24 GIAO HÀNG LỖI\n\n"
+                f"Order ID: {order_id}\n"
+                f"Sản phẩm: {order.get('product_name', '')} / {order.get('package_name', '')}\n"
+                f"Số lượng: {order.get('quantity', '')} (đã xuất {result.issued})\n"
+                f"Lý do: {result.message}{hint}",
+            )
+
+        if customer_id:
+            try:
+                await context.bot.send_message(
+                    chat_id=int(customer_id), text=customer_text,
+                    reply_markup=_post_delivery_navigation_keyboard() if result.delivery_text else None,
+                )
+            except Exception:  # noqa: BLE001
+                logger.exception("Cannot send KeyVault24 delivery to customer order_id=%s", order_id)
+                await _notify_admins_text(
+                    context,
+                    f"⚠️ Không gửi được tin nhắn cho khách (order {order_id}). Nội dung cần gửi tay:\n\n{result.delivery_text}",
+                )
+            if getattr(context, "user_data", None) is not None:
+                context.user_data.pop("pending_order_id", None)
+        return {
+            "ok": result.ok, "type": "keyvault", "delivery": result.delivery_text,
+            "message": result.message, "order": updated or order,
+        }
+    finally:
+        _KEYVAULT_INFLIGHT.discard(order_id)
+
+
 def _deliver_sales_order(order: dict[str, object]) -> tuple[bool, str, str]:
     product_name = str(order.get("product_id") or order.get("product_name", "")).upper()
     quantity = int(order.get("quantity", 1))
@@ -5373,6 +5519,9 @@ async def fulfill_order(context: ContextTypes.DEFAULT_TYPE, order_id: str) -> di
                 "order": updated_order or sales_order,
             }
 
+        if _order_uses_keyvault(sales_order):
+            return await _fulfill_keyvault_order(context, sales_order)
+
         delivered, delivery_text, delivery_message = _deliver_sales_order(sales_order)
         now = _utc_now_iso()
         order_status = "delivered" if delivered and delivery_text else "paid"
@@ -5463,9 +5612,12 @@ async def cmd_paid(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     sales_order = _find_order(order_id)
     if sales_order:
         if sales_order.get("payment_status") == "paid":
-            await update.effective_message.reply_text("Order đã được thanh toán trước đó.")
-            return
-        _update_order(order_id, payment_method="ACB", payment_status="paid", paid_at=_utc_now_iso())
+            retry_keyvault = _order_uses_keyvault(sales_order) and str(sales_order.get("order_status", "")) == "paid"
+            if not retry_keyvault:
+                await update.effective_message.reply_text("Order đã được thanh toán trước đó.")
+                return
+        else:
+            _update_order(order_id, payment_method="ACB", payment_status="paid", paid_at=_utc_now_iso())
         fulfillment = await fulfill_order(context, order_id)
         await update.effective_message.reply_text(
             "Đã xác nhận thanh toán.\n"
