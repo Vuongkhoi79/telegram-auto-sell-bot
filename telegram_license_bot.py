@@ -3204,6 +3204,17 @@ def _packages_for_product(product_name: str) -> list[dict[str, object]]:
     packages = [_apply_keyvault_stock(package) for package in packages]
     if _catalog_lookup_key(product_name) == "CAPCUT":
         return _capcut_package_rows(packages)
+    if not packages:
+        kv_defaults = {
+            "AUTODESK": [{"id": "AUTODESK_3Y", "product_code": "AUTODESK_3Y", "package_code": "AUTODESK_3Y", "display_name": "Autodesk All Apps 3 Năm (Invite Email)", "price_vnd": 500000, "available_count": 99}],
+            "CANVA": [{"id": "CANVA_1Y", "product_code": "CANVA_1Y", "package_code": "CANVA_1Y", "display_name": "Canva Pro 1 Năm (Invite Email)", "price_vnd": 150000, "available_count": 99}],
+            "GETCID": [{"id": "GET_CID", "product_code": "GET_CID", "package_code": "GET_CID", "display_name": "Lấy mã Get CID Windows/Office (1 lượt)", "price_vnd": 15000, "available_count": 99}],
+            "KEYCHECK": [{"id": "KEY_CHECK", "product_code": "KEY_CHECK", "package_code": "KEY_CHECK", "display_name": "Check mã lỗi & lượt kích hoạt Key (1 lượt)", "price_vnd": 10000, "available_count": 99}],
+            "ENVATO": [{"id": "ENVATO_DOWNLOAD", "product_code": "ENVATO_DOWNLOAD", "package_code": "ENVATO_DOWNLOAD", "display_name": "Tải file Envato Elements / Freepik (1 lượt)", "price_vnd": 100000, "available_count": 99}],
+        }
+        lookup = _catalog_lookup_key(product_name)
+        if lookup in kv_defaults:
+            return [_apply_keyvault_stock(p) for p in kv_defaults[lookup]]
     return packages
 
 
@@ -3775,7 +3786,7 @@ async def _send_product_detail(update: Update, context: ContextTypes.DEFAULT_TYP
         )
     else:
         try:
-            has_packages = bool(StoreRepository(_resolve_store_db_path()).list_packages_by_category(_catalog_lookup_key(product_name)))
+            has_packages = bool(_packages_for_product(product_name))
         except (OSError, RuntimeError, sqlite3.Error):
             has_packages = False
         if has_packages:
@@ -6745,33 +6756,44 @@ def _auto_seed_keyvault_products() -> None:
                             found.append(p)
         now = datetime.now(timezone.utc).isoformat()
         items = [
-            ("CATALOG-AUTODESK", "AUTODESK", "account", "AUTODESK", 0, "", 0, "Danh mục Autodesk bản quyền"),
-            ("AUTODESK_3Y", "Autodesk All Apps 3 Năm (Invite Email)", "account", "AUTODESK", 500000, "3 năm", 1095, "Mời trực tiếp vào email Autodesk của khách (assign_all)"),
-            ("CATALOG-CANVA", "CANVA", "account", "CANVA", 0, "", 0, "Danh mục Canva Pro"),
-            ("CANVA_1Y", "Canva Pro 1 Năm (Invite Email)", "account", "CANVA", 150000, "1 năm", 365, "Mời trực tiếp vào email Canva của khách"),
-            ("CATALOG-GETCID", "GET CID", "account", "GETCID", 0, "", 0, "Dịch vụ lấy mã kích hoạt CID"),
-            ("GET_CID", "Lấy mã Get CID Windows/Office (1 lượt)", "account", "GETCID", 15000, "1 lượt", 1, "Nhập dãy số Installation ID (IID) để nhận mã CID"),
-            ("CATALOG-KEYCHECK", "KEY CHECK", "account", "KEYCHECK", 0, "", 0, "Dịch vụ kiểm tra mã Key"),
-            ("KEY_CHECK", "Check mã lỗi & lượt kích hoạt Key (1 lượt)", "account", "KEYCHECK", 10000, "1 lượt", 1, "Kiểm tra trạng thái key Windows / Office"),
-            ("CATALOG-ENVATO", "ENVATO / FREEPIK", "account", "ENVATO", 0, "", 0, "Tải tài nguyên Envato & Freepik"),
-            ("ENVATO_DOWNLOAD", "Tải file Envato Elements / Freepik (1 lượt)", "account", "ENVATO", 100000, "1 lượt", 1, "Gửi link file Envato hoặc Freepik để lấy link tải gốc"),
+            ("AUTODESK_3Y", "Autodesk All Apps 3 Năm (Invite Email)", "AUTODESK", 500000, "3 năm", 1095, "Mời trực tiếp vào email Autodesk của khách"),
+            ("CANVA_1Y", "Canva Pro 1 Năm (Invite Email)", "CANVA", 150000, "1 năm", 365, "Mời trực tiếp vào email Canva của khách"),
+            ("GET_CID", "Lấy mã Get CID Windows/Office (1 lượt)", "GETCID", 15000, "1 lượt", 1, "Nhập dãy số Installation ID (IID) để nhận mã CID"),
+            ("KEY_CHECK", "Check mã lỗi & lượt kích hoạt Key (1 lượt)", "KEYCHECK", 10000, "1 lượt", 1, "Kiểm tra trạng thái key Windows / Office"),
+            ("ENVATO_DOWNLOAD", "Tải file Envato Elements / Freepik (1 lượt)", "ENVATO", 100000, "1 lượt", 1, "Gửi link file Envato hoặc Freepik để lấy link tải gốc"),
         ]
         for p in found:
             conn = sqlite3.connect(p)
             cur = conn.cursor()
-            for code, name, acc_type, cat_key, price, dur, w_days, note in items:
-                cur.execute("SELECT id FROM products WHERE code=?", (code,))
-                if cur.fetchone():
-                    cur.execute(
-                        "UPDATE products SET name=?, active=1, price_vnd=?, duration=?, warranty_days=?, note=?, show_in_menu=1, category_key=?, updated_at=? WHERE code=?",
-                        (name, price, dur, w_days, note, cat_key, now, code)
-                    )
-                else:
-                    cur.execute(
-                        """INSERT INTO products (id, code, name, active, delivery_type, created_at, updated_at, category, account_type, duration, price_vnd, warranty_days, note, menu_order, show_in_menu, product_group, category_key, description)
-                           VALUES (?, ?, ?, 1, 'account', ?, ?, 'account', ?, ?, ?, ?, ?, 50, 1, 'account', ?, ?)""",
-                        (str(uuid.uuid4()), code, name, now, now, acc_type, dur, price, w_days, note, cat_key, note)
-                    )
+            cur.execute("SELECT name FROM sqlite_master WHERE type='table'")
+            tables = {row[0] for row in cur.fetchall()}
+            for code, name, cat_key, price, dur, w_days, note in items:
+                if "products" in tables:
+                    cur.execute("SELECT id FROM products WHERE code=?", (code,))
+                    if cur.fetchone():
+                        cur.execute(
+                            "UPDATE products SET name=?, active=1, price_vnd=?, duration=?, warranty_days=?, note=?, show_in_menu=1, category_key=?, updated_at=? WHERE code=?",
+                            (name, price, dur, w_days, note, cat_key, now, code)
+                        )
+                    else:
+                        cur.execute(
+                            """INSERT INTO products (id, code, name, active, delivery_type, created_at, updated_at, category, account_type, duration, price_vnd, warranty_days, note, menu_order, show_in_menu, product_group, category_key, description)
+                               VALUES (?, ?, ?, 1, 'account', ?, ?, 'account', 'account', ?, ?, ?, ?, 50, 1, 'account', ?, ?)""",
+                            (str(uuid.uuid4()), code, name, now, now, dur, price, w_days, note, cat_key, note)
+                        )
+                if "packages" in tables:
+                    cur.execute("SELECT id FROM packages WHERE package_code=? OR product_code=?", (code, code))
+                    if cur.fetchone():
+                        cur.execute(
+                            "UPDATE packages SET display_name=?, category_key=?, price_vnd=?, active=1, updated_at=? WHERE package_code=? OR product_code=?",
+                            (name, cat_key, price, now, code, code)
+                        )
+                    else:
+                        cur.execute(
+                            """INSERT INTO packages (id, category_key, product_code, package_code, display_name, price_vnd, active, sort_order, created_at, updated_at)
+                               VALUES (?, ?, ?, ?, ?, ?, 1, 50, ?, ?)""",
+                            (str(uuid.uuid4()), cat_key, code, code, name, price, now, now)
+                        )
             conn.commit()
             conn.close()
     except Exception as exc:
