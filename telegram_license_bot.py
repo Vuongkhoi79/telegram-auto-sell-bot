@@ -6684,11 +6684,10 @@ def build_application() -> Application:
 
 
 
+
 async def reset_stock_zero_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     try:
-        import sqlite3, os
-        db_path = os.getenv("DB_PATH", "database/store.db")
-        conn = sqlite3.connect(db_path)
+        conn = sqlite3.connect(store_db_path)
         cur = conn.cursor()
         cur.execute("UPDATE inventory_items SET status='disabled' WHERE status IN ('available', 'reserved')")
         affected = cur.rowcount
