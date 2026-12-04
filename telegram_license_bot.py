@@ -6825,7 +6825,33 @@ def _auto_seed_keyvault_products() -> None:
                             found.append(p)
         now = datetime.now(timezone.utc).isoformat()
         items = [
-            ("AUTODESK_3Y", "Autodesk All Apps 3 Năm (Invite Email)", "AUTODESK", 500000, "3 năm", 1095, "Mời trực tiếp vào email Autodesk của khách"),
+            # Nhóm WINDOWS (1 máy - đồng giá theo bản Win 10 / Win 11)
+            ("WINDOWS_10_PRO_ONLINE", "Windows 10 Pro Online (1 PC)", "WINDOWS", 550000, "Vĩnh viễn", 3650, "Key bản quyền Windows 10 Pro kích hoạt Online 1 máy"),
+            ("WINDOWS_10_PRO_RETAIL", "Windows 10 Pro Retail (1 PC)", "WINDOWS", 550000, "Vĩnh viễn", 3650, "Key Windows 10 Pro Retail bản quyền 1 máy"),
+            ("WINDOWS_10_PRO_OEM", "Windows 10 Pro OEM (1 PC)", "WINDOWS", 550000, "Vĩnh viễn", 3650, "Key Windows 10 Pro OEM bản quyền theo mainboard 1 máy"),
+            ("WINDOWS_10_LTSC_2021", "Windows 10 Enterprise LTSC 2021 (1 PC)", "WINDOWS", 550000, "Vĩnh viễn", 3650, "Key Windows 10 LTSC 2021 bản quyền 1 máy"),
+            ("WINDOWS_10_IOT_LTSC_2021", "Windows 10 IoT Enterprise LTSC 2021 (1 PC)", "WINDOWS", 550000, "Vĩnh viễn", 3650, "Key Windows 10 IoT LTSC 2021 bản quyền 1 máy"),
+            ("WINDOWS_10_HOME", "Windows 10 Home (1 PC)", "WINDOWS", 550000, "Vĩnh viễn", 3650, "Key Windows 10 Home bản quyền 1 máy"),
+            ("WINDOWS_11_PRO_ONLINE", "Windows 11 Pro Online (1 PC)", "WINDOWS", 750000, "Vĩnh viễn", 3650, "Key bản quyền Windows 11 Pro kích hoạt Online 1 máy"),
+            ("WINDOWS_11_PRO_RETAIL", "Windows 11 Pro Retail (1 PC)", "WINDOWS", 750000, "Vĩnh viễn", 3650, "Key Windows 11 Pro Retail bản quyền 1 máy"),
+            ("WINDOWS_11_PRO_OEM", "Windows 11 Pro OEM (1 PC)", "WINDOWS", 750000, "Vĩnh viễn", 3650, "Key Windows 11 Pro OEM bản quyền theo mainboard 1 máy"),
+            ("WINDOWS_11_LTSC_2024", "Windows 11 Enterprise LTSC 2024 (1 PC)", "WINDOWS", 750000, "Vĩnh viễn", 3650, "Key Windows 11 LTSC 2024 bản quyền 1 máy"),
+            ("WINDOWS_11_HOME", "Windows 11 Home (1 PC)", "WINDOWS", 750000, "Vĩnh viễn", 3650, "Key Windows 11 Home bản quyền 1 máy"),
+
+            # Nhóm OFFICE (1 máy - đồng giá 350k cho Office 2016-2024, 389k cho Office 365 AI)
+            ("OFFICE_2024_LTSC_1PC", "Office 2024 Pro Plus LTSC (1 PC)", "OFFICE", 350000, "Vĩnh viễn", 3650, "Key Office 2024 Pro Plus bản quyền 1 máy"),
+            ("OFFICE_2021_PRO_ONLINE", "Office 2021 Pro Plus Online (1 PC)", "OFFICE", 350000, "Vĩnh viễn", 3650, "Key Office 2021 Pro Plus kích hoạt Online 1 máy"),
+            ("OFFICE_2021_PRO_PHONE", "Office 2021 Pro Plus Retail (1 PC)", "OFFICE", 350000, "Vĩnh viễn", 3650, "Key Office 2021 Pro Plus Retail 1 máy"),
+            ("OFFICE_2021_HB_MAC", "Office 2021 Home & Business (1 Mac)", "OFFICE", 350000, "Vĩnh viễn", 3650, "Key Office 2021 Home & Business cho 1 máy Mac"),
+            ("OFFICE_2019_PRO_ONLINE", "Office 2019 Pro Plus Online (1 PC)", "OFFICE", 350000, "Vĩnh viễn", 3650, "Key Office 2019 Pro Plus kích hoạt Online 1 máy"),
+            ("OFFICE_2019_PRO_PHONE", "Office 2019 Pro Plus Retail (1 PC)", "OFFICE", 350000, "Vĩnh viễn", 3650, "Key Office 2019 Pro Plus Retail 1 máy"),
+            ("OFFICE_2016_PRO_ONLINE", "Office 2016 Pro Plus Online (1 PC)", "OFFICE", 350000, "Vĩnh viễn", 3650, "Key Office 2016 Pro Plus kích hoạt Online 1 máy"),
+            ("OFFICE_2016_PRO_PHONE", "Office 2016 Pro Plus Retail (1 PC)", "OFFICE", 350000, "Vĩnh viễn", 3650, "Key Office 2016 Pro Plus Retail 1 máy"),
+            ("OFFICE_365_PLUS_12M", "Office 365 AI (12 Tháng - 5 Thiết Bị)", "OFFICE", 389000, "12 tháng", 365, "Tài khoản Office 365 bản quyền + OneDrive 1TB"),
+
+            # Nhóm ADOBE / AUTODESK / CANVA & TIỆN ÍCH
+            ("ADOBE_ACROBAT_2021", "Adobe Acrobat Pro 2021 (Vĩnh viễn)", "ADOBE", 500000, "Vĩnh viễn", 3650, "Key/Bộ cài bản quyền Adobe Acrobat Pro 2021"),
+            ("AUTODESK_3Y", "AutoCAD / Autodesk All Apps 3 Năm (Invite Email)", "AUTODESK", 500000, "3 năm", 1095, "Mời trực tiếp vào email Autodesk chính chủ của khách"),
             ("CANVA_1Y", "Canva Pro 1 Năm (Invite Email)", "CANVA", 150000, "1 năm", 365, "Mời trực tiếp vào email Canva của khách"),
             ("GET_CID", "Lấy mã Get CID Windows/Office (1 lượt)", "GETCID", 15000, "1 lượt", 1, "Nhập dãy số Installation ID (IID) để nhận mã CID"),
             ("KEY_CHECK", "Check mã lỗi & lượt kích hoạt Key (1 lượt)", "KEYCHECK", 10000, "1 lượt", 1, "Kiểm tra trạng thái key Windows / Office"),
@@ -6836,39 +6862,37 @@ def _auto_seed_keyvault_products() -> None:
             cur = conn.cursor()
             cur.execute("SELECT name FROM sqlite_master WHERE type='table'")
             tables = {row[0] for row in cur.fetchall()}
-            for code, name, cat_key, price, dur, w_days, note in items:
+            for idx, (code, name, cat_key, price, dur, w_days, note) in enumerate(items, start=1):
                 if "products" in tables:
                     cur.execute("SELECT id FROM products WHERE code=?", (code,))
                     if cur.fetchone():
                         cur.execute(
-                            "UPDATE products SET name=?, active=1, price_vnd=?, duration=?, warranty_days=?, note=?, show_in_menu=1, category_key=?, updated_at=? WHERE code=?",
-                            (name, price, dur, w_days, note, cat_key, now, code)
+                            "UPDATE products SET name=?, active=1, price_vnd=?, duration=?, warranty_days=?, note=?, menu_order=?, show_in_menu=1, category_key=?, updated_at=? WHERE code=?",
+                            (name, price, dur, w_days, note, idx, cat_key, now, code)
                         )
                     else:
                         cur.execute(
                             """INSERT INTO products (id, code, name, active, delivery_type, created_at, updated_at, category, account_type, duration, price_vnd, warranty_days, note, menu_order, show_in_menu, product_group, category_key, description)
-                               VALUES (?, ?, ?, 1, 'account', ?, ?, 'account', 'account', ?, ?, ?, ?, 50, 1, 'account', ?, ?)""",
-                            (str(uuid.uuid4()), code, name, now, now, dur, price, w_days, note, cat_key, note)
+                               VALUES (?, ?, ?, 1, 'account', ?, ?, 'account', 'account', ?, ?, ?, ?, ?, 1, 'account', ?, ?)""",
+                            (str(uuid.uuid4()), code, name, now, now, dur, price, w_days, note, idx, cat_key, note)
                         )
                 if "packages" in tables:
                     cur.execute("SELECT id FROM packages WHERE package_code=? OR product_code=?", (code, code))
                     if cur.fetchone():
                         cur.execute(
-                            "UPDATE packages SET display_name=?, category_key=?, price_vnd=?, active=1, updated_at=? WHERE package_code=? OR product_code=?",
-                            (name, cat_key, price, now, code, code)
+                            "UPDATE packages SET display_name=?, category_key=?, price_vnd=?, active=1, sort_order=?, updated_at=? WHERE package_code=? OR product_code=?",
+                            (name, cat_key, price, idx, now, code, code)
                         )
                     else:
                         cur.execute(
                             """INSERT INTO packages (id, category_key, product_code, package_code, display_name, price_vnd, active, sort_order, created_at, updated_at)
-                               VALUES (?, ?, ?, ?, ?, ?, 1, 50, ?, ?)""",
-                            (str(uuid.uuid4()), cat_key, code, code, name, price, now, now)
+                               VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?)""",
+                            (str(uuid.uuid4()), cat_key, code, code, name, price, idx, now, now)
                         )
             conn.commit()
             conn.close()
     except Exception as exc:
         logger.warning("Auto seed keyvault products failed: %s", exc)
-
-
 _auto_seed_keyvault_products()
 
 
