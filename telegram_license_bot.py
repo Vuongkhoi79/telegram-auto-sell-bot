@@ -5272,11 +5272,14 @@ def _keyvault_config() -> keyvault_service.KeyVaultConfig:
 
 
 def _apply_keyvault_stock(package: dict[str, object]) -> dict[str, object]:
-    """KeyVault24 products are generated on demand, so they are always purchasable."""
     config = _keyvault_config()
-    code = str(package.get("package_code") or package.get("product_code") or "")
-    if config.serves(code):
-        return {**package, "available_count": max(int(package.get("available_count") or 0), config.stock_display)}
+    if not config.api_key:
+        return package
+    kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
+    for key_field in ("package_code", "product_code", "code"):
+        val = str(package.get(key_field) or "").strip().upper()
+        if val and (config.serves(val) or val.startswith(kv_prefixes)):
+            return {**package, "available_count": max(int(package.get("available_count") or 0), config.stock_display)}
     return package
 
 
