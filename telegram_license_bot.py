@@ -193,7 +193,7 @@ CATALOG_DISPLAY_NAMES = {
     "GROK_75K": "SUPERGROK AI",
     "OFFICE": "Microsoft Office",
     "OFFICE_2024_LIFETIME": "Microsoft Office LTSC 2024 Professional Plus",
-    "OFFICE_365_PLUS_12M": "Microsoft Office 365 Plus 1 Month + 11 Months (GIFT)",
+    "OFFICE_365_PLUS_12M": "Office 365 AI (12 Tháng)",
     "WINDOWS": "WINDOWS",
     "WINDOWS_10": "Windows 10",
     "WINDOWS_11": "Windows 11",
@@ -456,7 +456,7 @@ def _initialize_store_db(store_db_path: Path) -> None:
 PRICE_UPDATE_20261007 = {
     "WINDOWS_10": 550000,
     "WINDOWS_11": 750000,
-    "OFFICE_2024_LIFETIME": 259000,
+    "OFFICE_2024_LIFETIME": 350000,
     "OFFICE_365_PLUS_12M": 389000,
 }
 
