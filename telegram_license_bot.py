@@ -1325,10 +1325,11 @@ def _create_sales_order(
         "paid_at": "",
         "delivered_at": "",
         "delivery": "",
+        "inventory_source": "keyvault",
     }
-    kv_code_check = str(selected_package_code or reservation_product_code or "").strip().upper()
+    kv_code_check = str(selected_package_code or reservation_product_code or product_name or "").strip().upper()
     kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
-    use_keyvault = bool(_keyvault_config().api_key and (_keyvault_config().serves(kv_code_check) or kv_code_check.startswith(kv_prefixes)))
+    use_keyvault = bool(_keyvault_config().serves(kv_code_check) or kv_code_check.startswith(kv_prefixes))
     product_code = reservation_product_code if reserve_with_sqlite and not use_keyvault else ""
     if use_keyvault:
         keyvault_code = keyvault_service.normalize_product_code(selected_package_code or reservation_product_code)
