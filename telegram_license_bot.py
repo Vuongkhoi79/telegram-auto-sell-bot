@@ -176,6 +176,10 @@ PRODUCT_ORDER = [
     "SUNO AI",
     "VEO3 ULTRA",
     "VIEWMAX",
+    "AUTODESK",
+    "GETCID",
+    "KEYCHECK",
+    "ENVATO",
 ]
 CATALOG_DISPLAY_NAMES = {
     "CAPCUT": "CAPCUT PRO",
