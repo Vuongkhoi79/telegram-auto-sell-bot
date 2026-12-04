@@ -6635,8 +6635,6 @@ def build_application() -> Application:
     )
     logger.info("Business partners data loaded BUSINESS_PARTNERS_PATH=%s", BUSINESS_PARTNERS_PATH)
 
-    application.add_handler(CommandHandler("reset_stock_zero", reset_stock_zero_cmd))
-    application.add_handler(CommandHandler("seed_keyvault_products", seed_keyvault_products_cmd))
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(CommandHandler("license", cmd_license))
     app.add_handler(CommandHandler("help", cmd_help))
@@ -6692,7 +6690,8 @@ def build_application() -> Application:
 
 
 
-    application.add_handler(CommandHandler("reset_stock_zero", reset_stock_zero_cmd))
+    
+async def reset_stock_zero_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     try:
         import os, sqlite3
         found = []
@@ -6711,11 +6710,12 @@ def build_application() -> Application:
             total += cur.rowcount
             conn.commit()
             conn.close()
-        await update.effective_message.reply_text(f"✅ Đã quét {len(found)} DB ({found}) và đưa {total} key về 0.")
+        await update.effective_message.reply_text(f"✅ Đã quét {len(found)} DB và đưa {total} key về 0.")
     except Exception as e:
         await update.effective_message.reply_text(f"❌ Lỗi reset kho: {e}")
 
-    application.add_handler(CommandHandler("seed_keyvault_products", seed_keyvault_products_cmd))
+
+async def seed_keyvault_products_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     try:
         import os, sqlite3, uuid
         from datetime import datetime, timezone
@@ -6764,6 +6764,7 @@ def build_application() -> Application:
         await update.effective_message.reply_text(f"✅ Đã cập nhật {count} mục sản phẩm KeyVault24 vào {len(found)} DB trên server!")
     except Exception as e:
         await update.effective_message.reply_text(f"❌ Lỗi thêm sản phẩm: {e}")
+
 
 def main() -> None:
     application = build_application()
