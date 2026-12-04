@@ -1012,7 +1012,7 @@ def _reservation_product_code(product_name: str, package_code: str = "") -> str:
 
 def _menu_available_count(product_key: str) -> int:
     _kv_cfg = _keyvault_config()
-    if _kv_cfg.api_key and str(product_name or "").strip().upper() in {"WINDOWS", "OFFICE", "AUTODESK", "CANVA", "GETCID", "KEYCHECK", "ENVATO"}:
+    if str(product_key or "").strip().upper() in {"WINDOWS", "OFFICE", "AUTODESK", "CANVA", "GETCID", "KEYCHECK", "ENVATO"}:
         return max(1, _kv_cfg.stock_display)
     normalized_key = product_key.upper()
     product_code = _menu_stock_product_code(normalized_key)
