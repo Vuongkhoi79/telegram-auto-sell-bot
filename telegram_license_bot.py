@@ -5246,6 +5246,11 @@ def _apply_keyvault_category_stock(items: list[dict[str, object]]) -> list[dict[
     ready = {
         "WINDOWS": config.serves(keyvault_service.WINDOWS_10_CODE) or config.serves(keyvault_service.WINDOWS_11_CODE),
         "OFFICE": config.serves(keyvault_service.OFFICE_365_CODE),
+        "AUTODESK": config.serves(keyvault_service.AUTODESK_3Y_CODE),
+        "CANVA": config.serves(keyvault_service.CANVA_1Y_CODE),
+        "GETCID": config.serves(keyvault_service.GET_CID_CODE),
+        "KEYCHECK": config.serves(keyvault_service.KEY_CHECK_CODE),
+        "ENVATO": config.serves(keyvault_service.ENVATO_DL_CODE),
     }
     result = []
     for item in items:
@@ -6631,6 +6636,7 @@ def build_application() -> Application:
     logger.info("Business partners data loaded BUSINESS_PARTNERS_PATH=%s", BUSINESS_PARTNERS_PATH)
 
     app.add_handler(CommandHandler("reset_stock_zero", reset_stock_zero_cmd))
+    application.add_handler(CommandHandler("seed_keyvault_products", seed_keyvault_products_cmd))
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(CommandHandler("license", cmd_license))
     app.add_handler(CommandHandler("help", cmd_help))
@@ -6708,6 +6714,56 @@ async def reset_stock_zero_cmd(update: Update, context: ContextTypes.DEFAULT_TYP
         await update.effective_message.reply_text(f"✅ Đã quét {len(found)} DB ({found}) và đưa {total} key về 0.")
     except Exception as e:
         await update.effective_message.reply_text(f"❌ Lỗi reset kho: {e}")
+
+async def seed_keyvault_products_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    try:
+        import os, sqlite3, uuid
+        from datetime import datetime, timezone
+        found = []
+        for root_dir in [".", "/var/data", "/data", "/opt/render"]:
+            if os.path.exists(root_dir):
+                for r, _, files in os.walk(root_dir):
+                    if "store.db" in files:
+                        p = os.path.join(r, "store.db")
+                        if p not in found:
+                            found.append(p)
+        now = datetime.now(timezone.utc).isoformat()
+        items = [
+            ("CATALOG-AUTODESK", "AUTODESK", "account", "AUTODESK", 0, "", 0, "Danh mục Autodesk bản quyền"),
+            ("AUTODESK_3Y", "Autodesk All Apps 3 Năm (Invite Email)", "account", "AUTODESK", 500000, "3 năm", 1095, "Mời trực tiếp vào email Autodesk của khách (assign_all)"),
+            ("CATALOG-CANVA", "CANVA", "account", "CANVA", 0, "", 0, "Danh mục Canva Pro"),
+            ("CANVA_1Y", "Canva Pro 1 Năm (Invite Email)", "account", "CANVA", 150000, "1 năm", 365, "Mời trực tiếp vào email Canva của khách"),
+            ("CATALOG-GETCID", "GET CID", "account", "GETCID", 0, "", 0, "Dịch vụ lấy mã kích hoạt CID"),
+            ("GET_CID", "Lấy mã Get CID Windows/Office (1 lượt)", "account", "GETCID", 15000, "1 lượt", 1, "Nhập dãy số Installation ID (IID) để nhận mã CID"),
+            ("CATALOG-KEYCHECK", "KEY CHECK", "account", "KEYCHECK", 0, "", 0, "Dịch vụ kiểm tra mã Key"),
+            ("KEY_CHECK", "Check mã lỗi & lượt kích hoạt Key (1 lượt)", "account", "KEYCHECK", 10000, "1 lượt", 1, "Kiểm tra trạng thái key Windows / Office"),
+            ("CATALOG-ENVATO", "ENVATO / FREEPIK", "account", "ENVATO", 0, "", 0, "Tải tài nguyên Envato & Freepik"),
+            ("ENVATO_DOWNLOAD", "Tải file Envato Elements / Freepik (1 lượt)", "account", "ENVATO", 100000, "1 lượt", 1, "Gửi link file Envato hoặc Freepik để lấy link tải gốc"),
+        ]
+        count = 0
+        for p in found:
+            conn = sqlite3.connect(p)
+            cur = conn.cursor()
+            for code, name, acc_type, cat_key, price, dur, w_days, note in items:
+                cur.execute("SELECT id FROM products WHERE code=?", (code,))
+                row = cur.fetchone()
+                if row:
+                    cur.execute(
+                        "UPDATE products SET name=?, active=1, price_vnd=?, duration=?, warranty_days=?, note=?, show_in_menu=1, category_key=?, updated_at=? WHERE code=?",
+                        (name, price, dur, w_days, note, cat_key, now, code)
+                    )
+                else:
+                    cur.execute(
+                        """INSERT INTO products (id, code, name, active, delivery_type, created_at, updated_at, category, account_type, duration, price_vnd, warranty_days, note, menu_order, show_in_menu, product_group, category_key, description)
+                           VALUES (?, ?, ?, 1, 'account', ?, ?, 'account', ?, ?, ?, ?, ?, 50, 1, 'account', ?, ?)""",
+                        (str(uuid.uuid4()), code, name, now, now, acc_type, dur, price, w_days, note, cat_key, note)
+                    )
+                count += 1
+            conn.commit()
+            conn.close()
+        await update.effective_message.reply_text(f"✅ Đã cập nhật {count} mục sản phẩm KeyVault24 vào {len(found)} DB trên server!")
+    except Exception as e:
+        await update.effective_message.reply_text(f"❌ Lỗi thêm sản phẩm: {e}")
 
 def main() -> None:
     application = build_application()
