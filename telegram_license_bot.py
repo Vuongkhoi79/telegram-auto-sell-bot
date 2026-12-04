@@ -6715,7 +6715,8 @@ async def reset_stock_zero_cmd(update: Update, context: ContextTypes.DEFAULT_TYP
         await update.effective_message.reply_text(f"❌ Lỗi reset kho: {e}")
 
 
-async def seed_keyvault_products_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+
+def _auto_seed_keyvault_products() -> None:
     try:
         import os, sqlite3, uuid
         from datetime import datetime, timezone
@@ -6740,14 +6741,12 @@ async def seed_keyvault_products_cmd(update: Update, context: ContextTypes.DEFAU
             ("CATALOG-ENVATO", "ENVATO / FREEPIK", "account", "ENVATO", 0, "", 0, "Tải tài nguyên Envato & Freepik"),
             ("ENVATO_DOWNLOAD", "Tải file Envato Elements / Freepik (1 lượt)", "account", "ENVATO", 100000, "1 lượt", 1, "Gửi link file Envato hoặc Freepik để lấy link tải gốc"),
         ]
-        count = 0
         for p in found:
             conn = sqlite3.connect(p)
             cur = conn.cursor()
             for code, name, acc_type, cat_key, price, dur, w_days, note in items:
                 cur.execute("SELECT id FROM products WHERE code=?", (code,))
-                row = cur.fetchone()
-                if row:
+                if cur.fetchone():
                     cur.execute(
                         "UPDATE products SET name=?, active=1, price_vnd=?, duration=?, warranty_days=?, note=?, show_in_menu=1, category_key=?, updated_at=? WHERE code=?",
                         (name, price, dur, w_days, note, cat_key, now, code)
@@ -6758,15 +6757,14 @@ async def seed_keyvault_products_cmd(update: Update, context: ContextTypes.DEFAU
                            VALUES (?, ?, ?, 1, 'account', ?, ?, 'account', ?, ?, ?, ?, ?, 50, 1, 'account', ?, ?)""",
                         (str(uuid.uuid4()), code, name, now, now, acc_type, dur, price, w_days, note, cat_key, note)
                     )
-                count += 1
             conn.commit()
             conn.close()
-        await update.effective_message.reply_text(f"✅ Đã cập nhật {count} mục sản phẩm KeyVault24 vào {len(found)} DB trên server!")
-    except Exception as e:
-        await update.effective_message.reply_text(f"❌ Lỗi thêm sản phẩm: {e}")
+    except Exception as exc:
+        logger.warning("Auto seed keyvault products failed: %s", exc)
 
 
 def main() -> None:
+    _auto_seed_keyvault_products()
     application = build_application()
     application.run_polling(allowed_updates=Update.ALL_TYPES)
 
