@@ -6825,20 +6825,23 @@ def _auto_seed_keyvault_products() -> None:
                             found.append(p)
         now = datetime.now(timezone.utc).isoformat()
         items = [
-            # Nhóm WINDOWS (1 máy - đồng giá theo bản Win 10 / Win 11)
+            # Nhom WINDOWS (dong gia 550k cho Win 10, 750k cho Win 11)
+            ("WINDOWS_10", "Windows 10 Pro (1 PC)", "WINDOWS", 550000, "Vĩnh viễn", 3650, "Key bản quyền Windows 10 Pro 1 máy"),
             ("WINDOWS_10_PRO_ONLINE", "Windows 10 Pro Online (1 PC)", "WINDOWS", 550000, "Vĩnh viễn", 3650, "Key bản quyền Windows 10 Pro kích hoạt Online 1 máy"),
             ("WINDOWS_10_PRO_RETAIL", "Windows 10 Pro Retail (1 PC)", "WINDOWS", 550000, "Vĩnh viễn", 3650, "Key Windows 10 Pro Retail bản quyền 1 máy"),
             ("WINDOWS_10_PRO_OEM", "Windows 10 Pro OEM (1 PC)", "WINDOWS", 550000, "Vĩnh viễn", 3650, "Key Windows 10 Pro OEM bản quyền theo mainboard 1 máy"),
             ("WINDOWS_10_LTSC_2021", "Windows 10 Enterprise LTSC 2021 (1 PC)", "WINDOWS", 550000, "Vĩnh viễn", 3650, "Key Windows 10 LTSC 2021 bản quyền 1 máy"),
             ("WINDOWS_10_IOT_LTSC_2021", "Windows 10 IoT Enterprise LTSC 2021 (1 PC)", "WINDOWS", 550000, "Vĩnh viễn", 3650, "Key Windows 10 IoT LTSC 2021 bản quyền 1 máy"),
             ("WINDOWS_10_HOME", "Windows 10 Home (1 PC)", "WINDOWS", 550000, "Vĩnh viễn", 3650, "Key Windows 10 Home bản quyền 1 máy"),
+            ("WINDOWS_11", "Windows 11 Pro (1 PC)", "WINDOWS", 750000, "Vĩnh viễn", 3650, "Key bản quyền Windows 11 Pro 1 máy"),
             ("WINDOWS_11_PRO_ONLINE", "Windows 11 Pro Online (1 PC)", "WINDOWS", 750000, "Vĩnh viễn", 3650, "Key bản quyền Windows 11 Pro kích hoạt Online 1 máy"),
             ("WINDOWS_11_PRO_RETAIL", "Windows 11 Pro Retail (1 PC)", "WINDOWS", 750000, "Vĩnh viễn", 3650, "Key Windows 11 Pro Retail bản quyền 1 máy"),
             ("WINDOWS_11_PRO_OEM", "Windows 11 Pro OEM (1 PC)", "WINDOWS", 750000, "Vĩnh viễn", 3650, "Key Windows 11 Pro OEM bản quyền theo mainboard 1 máy"),
             ("WINDOWS_11_LTSC_2024", "Windows 11 Enterprise LTSC 2024 (1 PC)", "WINDOWS", 750000, "Vĩnh viễn", 3650, "Key Windows 11 LTSC 2024 bản quyền 1 máy"),
             ("WINDOWS_11_HOME", "Windows 11 Home (1 PC)", "WINDOWS", 750000, "Vĩnh viễn", 3650, "Key Windows 11 Home bản quyền 1 máy"),
 
-            # Nhóm OFFICE (1 máy - đồng giá 350k cho Office 2016-2024, 389k cho Office 365 AI)
+            # Nhom OFFICE (dong gia 350k cho Office 2016-2024, 389k cho Office 365 AI)
+            ("OFFICE_2024_LIFETIME", "Microsoft Office LTSC 2024 Professional Plus (1 PC)", "OFFICE", 350000, "Vĩnh viễn", 3650, "Key Office 2024 Pro Plus bản quyền 1 máy"),
             ("OFFICE_2024_LTSC_1PC", "Office 2024 Pro Plus LTSC (1 PC)", "OFFICE", 350000, "Vĩnh viễn", 3650, "Key Office 2024 Pro Plus bản quyền 1 máy"),
             ("OFFICE_2021_PRO_ONLINE", "Office 2021 Pro Plus Online (1 PC)", "OFFICE", 350000, "Vĩnh viễn", 3650, "Key Office 2021 Pro Plus kích hoạt Online 1 máy"),
             ("OFFICE_2021_PRO_PHONE", "Office 2021 Pro Plus Retail (1 PC)", "OFFICE", 350000, "Vĩnh viễn", 3650, "Key Office 2021 Pro Plus Retail 1 máy"),
@@ -6849,7 +6852,7 @@ def _auto_seed_keyvault_products() -> None:
             ("OFFICE_2016_PRO_PHONE", "Office 2016 Pro Plus Retail (1 PC)", "OFFICE", 350000, "Vĩnh viễn", 3650, "Key Office 2016 Pro Plus Retail 1 máy"),
             ("OFFICE_365_PLUS_12M", "Office 365 AI (12 Tháng - 5 Thiết Bị)", "OFFICE", 389000, "12 tháng", 365, "Tài khoản Office 365 bản quyền + OneDrive 1TB"),
 
-            # Nhóm ADOBE / AUTODESK / CANVA & TIỆN ÍCH
+            # Nhom ADOBE / AUTODESK / CANVA & TIEN ICH
             ("ADOBE_ACROBAT_2021", "Adobe Acrobat Pro 2021 (Vĩnh viễn)", "ADOBE", 500000, "Vĩnh viễn", 3650, "Key/Bộ cài bản quyền Adobe Acrobat Pro 2021"),
             ("AUTODESK_3Y", "AutoCAD / Autodesk All Apps 3 Năm (Invite Email)", "AUTODESK", 500000, "3 năm", 1095, "Mời trực tiếp vào email Autodesk chính chủ của khách"),
             ("CANVA_1Y", "Canva Pro 1 Năm (Invite Email)", "CANVA", 150000, "1 năm", 365, "Mời trực tiếp vào email Canva của khách"),
