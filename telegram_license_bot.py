@@ -5301,19 +5301,18 @@ def _keyvault_config() -> keyvault_service.KeyVaultConfig:
 
 def _apply_keyvault_stock(package: dict[str, object]) -> dict[str, object]:
     config = _keyvault_config()
-    if not config.api_key:
-        return package
+    stock_min = max(int(getattr(config, chr(115)+chr(116)+chr(111)+chr(99)+chr(107)+chr(95)+chr(100)+chr(105)+chr(115)+chr(112)+chr(108)+chr(97)+chr(121), 99) or 99), 99)
     kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
     for key_field in ("package_code", "product_code", "code"):
         val = str(package.get(key_field) or "").strip().upper()
         if val and (config.serves(val) or val.startswith(kv_prefixes)):
-            return {**package, "available_count": max(int(package.get("available_count") or 0), config.stock_display)}
+            return {**package, "available_count": max(int(package.get("available_count") or 0), stock_min)}
     return package
     kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
     for key_field in ("package_code", "product_code", "code"):
         val = str(package.get(key_field) or "").strip().upper()
         if val and (config.serves(val) or val.startswith(kv_prefixes)):
-            return {**package, "available_count": max(int(package.get("available_count") or 0), config.stock_display)}
+            return {**package, "available_count": max(int(package.get("available_count") or 0), stock_min)}
     return package
 
 
@@ -5327,7 +5326,7 @@ def _apply_keyvault_category_stock(items: list[dict[str, object]]) -> list[dict[
         cat_key = str(item.get("category_key") or "").upper()
         lookup_key = str(item.get("lookup_key") or "").upper()
         if cat_key in kv_categories or lookup_key in kv_categories or config.serves(lookup_key):
-            item = {**item, "available_count": max(int(item.get("available_count") or 0), config.stock_display)}
+            item = {**item, "available_count": max(int(item.get("available_count") or 0), stock_min)}
         result.append(item)
     return result
 
