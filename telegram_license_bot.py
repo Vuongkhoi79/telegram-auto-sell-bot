@@ -4515,7 +4515,7 @@ def _get_package_info(product_name: str, package_name: str) -> dict[str, object]
         }
         if target in codes:
             return _pkg
-    package = _get_package_info_base(product_key, package_key)
+    package = _get_package_info_base(product_name, package_name)
     return _apply_keyvault_stock(package) if package else package
 
 
