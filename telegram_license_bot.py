@@ -3346,7 +3346,7 @@ def _package_keyboard(product_name: str) -> InlineKeyboardMarkup:
 
 
 def _quantity_keyboard(product_name: str, package_name: str) -> InlineKeyboardMarkup:
-    product_code = _catalog_lookup_key(product_name)
+    product_code = str(product_name or "").strip().upper() or _catalog_lookup_key(product_name)
     package_code = str(package_name or "").strip().upper()
     buttons = [
         InlineKeyboardButton(str(qty), callback_data=f"qty:{product_code}:{package_code}:{qty}")
@@ -3360,7 +3360,7 @@ def _quantity_keyboard(product_name: str, package_name: str) -> InlineKeyboardMa
 
 
 def _custom_quantity_keyboard(product_name: str, package_name: str) -> InlineKeyboardMarkup:
-    product_code = _catalog_lookup_key(product_name)
+    product_code = str(product_name or "").strip().upper() or _catalog_lookup_key(product_name)
     package_code = str(package_name or "").strip().upper()
     return InlineKeyboardMarkup(
         [
@@ -3834,6 +3834,7 @@ async def _send_package_choice(update: Update, product_name: str, *, edit: bool 
 
 
 async def _send_quantity_choice(update: Update, product_name: str, package_name: str, *, edit: bool = False) -> None:
+    logger.info("Opening quantity choice for product=%s package=%s", product_name, package_name)
     text = _quantity_text(product_name, package_name)
     keyboard = _quantity_keyboard(product_name, package_name)
     package = _get_package_info(product_name, package_name)
@@ -4483,9 +4484,15 @@ def _paid_license_prompt_text(product_id: str) -> str:
     )
 
 
-def _get_package_info(product_key: str, package_key: str) -> dict[str, object] | None:
+def _get_package_info(product_name: str, package_name: str) -> dict[str, object] | None:
+    target = str(package_name or "").strip().upper()
     for _pkg in _packages_for_product(product_name):
-        if str(_pkg.get("package_code") or _pkg.get("product_code") or "").strip().upper() == str(package_name or "").strip().upper():
+        codes = {
+            str(_pkg.get("package_code") or "").strip().upper(),
+            str(_pkg.get("product_code") or "").strip().upper(),
+            str(_pkg.get("id") or "").strip().upper(),
+        }
+        if target in codes:
             return _pkg
     package = _get_package_info_base(product_key, package_key)
     return _apply_keyvault_stock(package) if package else package
