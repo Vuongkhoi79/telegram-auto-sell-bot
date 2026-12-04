@@ -6630,6 +6630,7 @@ def build_application() -> Application:
     )
     logger.info("Business partners data loaded BUSINESS_PARTNERS_PATH=%s", BUSINESS_PARTNERS_PATH)
 
+    app.add_handler(CommandHandler("reset_stock_zero", reset_stock_zero_cmd))
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(CommandHandler("license", cmd_license))
     app.add_handler(CommandHandler("help", cmd_help))
@@ -6681,6 +6682,17 @@ def build_application() -> Application:
         )
     return app
 
+
+async def reset_stock_zero_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = update.effective_user
+    if not user or not _is_admin(user.id):
+        return
+    conn = _db_connect()
+    cur = conn.cursor()
+    cur.execute("UPDATE inventory_items SET status='disabled' WHERE status IN ('available', 'reserved')")
+    conn.commit()
+    conn.close()
+    await update.effective_message.reply_text("✅ Đã đưa toàn bộ tồn kho trên server về 0.")
 
 def main() -> None:
     application = build_application()
