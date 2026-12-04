@@ -6635,7 +6635,7 @@ def build_application() -> Application:
     )
     logger.info("Business partners data loaded BUSINESS_PARTNERS_PATH=%s", BUSINESS_PARTNERS_PATH)
 
-    app.add_handler(CommandHandler("reset_stock_zero", reset_stock_zero_cmd))
+    application.add_handler(CommandHandler("reset_stock_zero", reset_stock_zero_cmd))
     application.add_handler(CommandHandler("seed_keyvault_products", seed_keyvault_products_cmd))
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(CommandHandler("license", cmd_license))
@@ -6692,7 +6692,7 @@ def build_application() -> Application:
 
 
 
-async def reset_stock_zero_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+application.add_handler(CommandHandler("reset_stock_zero", reset_stock_zero_cmd))
     try:
         import os, sqlite3
         found = []
@@ -6715,7 +6715,7 @@ async def reset_stock_zero_cmd(update: Update, context: ContextTypes.DEFAULT_TYP
     except Exception as e:
         await update.effective_message.reply_text(f"❌ Lỗi reset kho: {e}")
 
-async def seed_keyvault_products_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+application.add_handler(CommandHandler("seed_keyvault_products", seed_keyvault_products_cmd))
     try:
         import os, sqlite3, uuid
         from datetime import datetime, timezone
