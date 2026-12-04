@@ -454,8 +454,8 @@ def _initialize_store_db(store_db_path: Path) -> None:
 
 
 PRICE_UPDATE_20261007 = {
-    "WINDOWS_10": 459000,
-    "WINDOWS_11": 650000,
+    "WINDOWS_10": 550000,
+    "WINDOWS_11": 750000,
     "OFFICE_2024_LIFETIME": 259000,
     "OFFICE_365_PLUS_12M": 389000,
 }
