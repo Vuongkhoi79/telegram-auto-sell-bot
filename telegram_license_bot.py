@@ -1326,7 +1326,9 @@ def _create_sales_order(
         "delivered_at": "",
         "delivery": "",
     }
-    use_keyvault = _keyvault_config().serves(selected_package_code or reservation_product_code)
+    kv_code_check = str(selected_package_code or reservation_product_code or "").strip().upper()
+    kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
+    use_keyvault = bool(_keyvault_config().api_key and (_keyvault_config().serves(kv_code_check) or kv_code_check.startswith(kv_prefixes)))
     product_code = reservation_product_code if reserve_with_sqlite and not use_keyvault else ""
     if use_keyvault:
         keyvault_code = keyvault_service.normalize_product_code(selected_package_code or reservation_product_code)
@@ -6468,8 +6470,13 @@ async def _on_menu_impl(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         if package_available < requested_quantity:
             await _safe_edit_or_send(update, "Sản phẩm hiện đã hết hàng, vui lòng quay lại sau.", _product_menu_keyboard(), edit=True)
             return
-        existing_referral = _customer_referral(int(getattr(getattr(update, "effective_user", None), "id", 0) or 0))
-        existing_partner = _find_business_partner_by_code(str((existing_referral or {}).get("partner_code", "")))
+        try:
+            existing_referral = _customer_referral(int(getattr(getattr(update, "effective_user", None), "id", 0) or 0))
+            existing_partner = _find_business_partner_by_code(str((existing_referral or {}).get("partner_code", "")))
+        except Exception as _ref_exc:
+            logger.warning("Referral lookup skipped: %s", _ref_exc)
+            existing_referral = None
+            existing_partner = None
         if existing_referral and existing_partner and str(existing_partner.get("status", "")).lower() in {"approved", "active"}:
             if getattr(context, "user_data", None) is not None:
                 context.user_data["dtkd_order_ref"] = {
