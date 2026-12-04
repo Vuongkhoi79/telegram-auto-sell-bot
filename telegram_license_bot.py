@@ -6486,6 +6486,18 @@ async def _on_menu_impl(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
                 }
             await _create_order_after_dtkd_ref(update, context, attach_existing_referral=True, edit=True)
             return
+        kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
+        p_up = str(product_code or "").strip().upper()
+        pkg_up = str(package_code or "").strip().upper()
+        if p_up.startswith(kv_prefixes) or pkg_up.startswith(kv_prefixes):
+            if getattr(context, "user_data", None) is not None:
+                context.user_data["dtkd_order_ref"] = {
+                    "product_code": p_up,
+                    "package_code": pkg_up,
+                    "quantity": int(requested_quantity),
+                }
+            await _create_order_after_dtkd_ref(update, context, attach_existing_referral=True, edit=True)
+            return
         await _send_dtkd_order_ref_prompt(update, context, product_code, package_code, requested_quantity, edit=True)
     elif data.startswith("pay_acb:"):
         parts = data.split(":", 1)
@@ -6603,7 +6615,16 @@ async def on_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     except BadRequest as exc:
         if _is_message_not_modified(exc):
             return
-        raise
+        logger.warning("BadRequest in on_menu: %s", exc)
+        if update.callback_query and update.callback_query.message:
+            await update.callback_query.message.reply_text("Vui lòng bấm /start để tải lại phiên làm việc mới.")
+    except Exception as exc:
+        logger.exception("Unhandled exception in on_menu: %s", exc)
+        if update.callback_query:
+            try:
+                await update.callback_query.answer(f"Lỗi xử lý: {str(exc)[:150]}", show_alert=True)
+            except Exception:
+                pass
 
 
 def _load_config() -> dict[str, str]:
