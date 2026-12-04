@@ -6692,7 +6692,7 @@ def build_application() -> Application:
 
 
 
-application.add_handler(CommandHandler("reset_stock_zero", reset_stock_zero_cmd))
+    application.add_handler(CommandHandler("reset_stock_zero", reset_stock_zero_cmd))
     try:
         import os, sqlite3
         found = []
@@ -6715,7 +6715,7 @@ application.add_handler(CommandHandler("reset_stock_zero", reset_stock_zero_cmd)
     except Exception as e:
         await update.effective_message.reply_text(f"❌ Lỗi reset kho: {e}")
 
-application.add_handler(CommandHandler("seed_keyvault_products", seed_keyvault_products_cmd))
+    application.add_handler(CommandHandler("seed_keyvault_products", seed_keyvault_products_cmd))
     try:
         import os, sqlite3, uuid
         from datetime import datetime, timezone
