@@ -3223,6 +3223,18 @@ def _packages_for_product(product_name: str) -> list[dict[str, object]]:
     except (OSError, RuntimeError, sqlite3.Error):
         return []
     packages = [_apply_keyvault_stock(package) for package in packages]
+    for _pkg in packages:
+        _code = str(_pkg.get("package_code") or _pkg.get("product_code") or "").strip().upper()
+        _name = str(_pkg.get("display_name") or "").strip().upper()
+        if "WINDOWS_10" in _code or "WINDOWS 10" in _name:
+            _pkg["price_vnd"] = 550000
+        elif "WINDOWS_11" in _code or "WINDOWS 11" in _name:
+            _pkg["price_vnd"] = 750000
+        elif "OFFICE_365" in _code or "365" in _name:
+            _pkg["price_vnd"] = 389000
+            _pkg["display_name"] = "Office 365 AI (12 Tháng - 5 Thiết Bị)"
+        elif "OFFICE" in _code or "OFFICE" in _name:
+            _pkg["price_vnd"] = 350000
     if _catalog_lookup_key(product_name) == "CAPCUT":
         return _capcut_package_rows(packages)
     if not packages:
