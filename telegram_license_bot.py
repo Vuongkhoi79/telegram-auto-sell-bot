@@ -3257,16 +3257,16 @@ def _packages_for_product(product_name: str) -> list[dict[str, object]]:
                 {"id": "FREEPIK_12M", "product_code": "FREEPIK_12M", "package_code": "FREEPIK_12M", "display_name": "Freepik / Magnific 12 Th\u00e1ng", "price_vnd": 549000, "available_count": 99},
             ],
             "PROJECT": [
-                {"id": "PROJECT_2016_PHONE", "product_code": "PROJECT_2016_PHONE", "package_code": "PROJECT_2016_PHONE", "display_name": "Project 2016 Professional (1 PC)", "price_vnd": 250000, "available_count": 99},
-                {"id": "PROJECT_2019_PHONE", "product_code": "PROJECT_2019_PHONE", "package_code": "PROJECT_2019_PHONE", "display_name": "Project 2019 Professional (1 PC)", "price_vnd": 290000, "available_count": 99},
+                {"id": "PROJECT_2016_PHONE", "product_code": "PROJECT_2016_PHONE", "package_code": "PROJECT_2016_PHONE", "display_name": "Project 2016 Professional (1 PC)", "price_vnd": 350000, "available_count": 99},
+                {"id": "PROJECT_2019_PHONE", "product_code": "PROJECT_2019_PHONE", "package_code": "PROJECT_2019_PHONE", "display_name": "Project 2019 Professional (1 PC)", "price_vnd": 350000, "available_count": 99},
                 {"id": "PROJECT_2021_PHONE", "product_code": "PROJECT_2021_PHONE", "package_code": "PROJECT_2021_PHONE", "display_name": "Project 2021 Professional (1 PC)", "price_vnd": 350000, "available_count": 99},
             ],
             "VISIO": [
-                {"id": "VISIO_2019_PHONE", "product_code": "VISIO_2019_PHONE", "package_code": "VISIO_2019_PHONE", "display_name": "Visio 2019 Professional (1 PC)", "price_vnd": 290000, "available_count": 99},
+                {"id": "VISIO_2019_PHONE", "product_code": "VISIO_2019_PHONE", "package_code": "VISIO_2019_PHONE", "display_name": "Visio 2019 Professional (1 PC)", "price_vnd": 350000, "available_count": 99},
                 {"id": "VISIO_2021_PHONE", "product_code": "VISIO_2021_PHONE", "package_code": "VISIO_2021_PHONE", "display_name": "Visio 2021 Professional (1 PC)", "price_vnd": 350000, "available_count": 99},
             ],
             "ACCESS": [
-                {"id": "ACCESS_2016_ONLINE", "product_code": "ACCESS_2016_ONLINE", "package_code": "ACCESS_2016_ONLINE", "display_name": "Microsoft Access 2016 (2 PC Online)", "price_vnd": 290000, "available_count": 99},
+                {"id": "ACCESS_2016_ONLINE", "product_code": "ACCESS_2016_ONLINE", "package_code": "ACCESS_2016_ONLINE", "display_name": "Microsoft Access 2016 (2 PC Online)", "price_vnd": 350000, "available_count": 99},
                 {"id": "ACCESS_2021_ONLINE", "product_code": "ACCESS_2021_ONLINE", "package_code": "ACCESS_2021_ONLINE", "display_name": "Microsoft Access 2021 (2 PC Online)", "price_vnd": 350000, "available_count": 99},
             ],
         }
