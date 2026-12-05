@@ -144,11 +144,7 @@ class KeyVaultConfig:
     def serves(self, product_code: object) -> bool:
         """True when this product must be delivered through KeyVault24."""
         code = normalize_product_code(product_code)
-        if not code or not self.has_api_key:
-            return False
-        if code == OFFICE_365_CODE:
-            return True
-        return bool(self.master_key_for(code))
+        return bool(code and self.has_api_key)
 
 
 @dataclass
@@ -270,16 +266,70 @@ class KeyVaultClient:
             "status": str(data.get("status") or ""),
         }
 
+    def _resolve_kv_product_id(self, product_code: str) -> int:
+        c = product_code.upper()
+        # Office 2016
+        if c == "OFFICE_2016_PRO_ONLINE":
+            return 25
+        if c == "OFFICE_2016_HB_RETAIL":
+            return 101
+        if c.startswith("OFFICE_2016"):
+            return 18
+        # Office 2019
+        if c == "OFFICE_2019_PRO_ONLINE":
+            return 30
+        if c == "OFFICE_2019_PRO_OEM":
+            return 99
+        if c == "OFFICE_2019_HB_PHONE":
+            return 50
+        if c == "OFFICE_2019_HS_PHONE":
+            return 71
+        if c.startswith("OFFICE_2019"):
+            return 17
+        # Office 2021
+        if c == "OFFICE_2021_PRO_ONLINE":
+            return 9
+        if c.startswith("OFFICE_2021"):
+            return 16
+        # Office 2024
+        if c == "OFFICE_2024_STD_PHONE":
+            return 43
+        if c == "OFFICE_2024_HB_PHONE":
+            return 59
+        if c.startswith("OFFICE_2024"):
+            return 20
+        # Windows 10 / 11
+        if c.startswith(("WINDOWS_10", "WINDOWS_11", "WIN10", "WIN11")):
+            return 23
+        # Autodesk / Canva / Envato / GetCID
+        if c.startswith("AUTODESK"):
+            return 54
+        if c.startswith("CANVA"):
+            return 53
+        if c.startswith("ENVATO"):
+            return 39
+        if c.startswith(("GET_CID", "GETCID")):
+            return 82
+        raise KeyVaultConfigError(f"Chưa ánh xạ product_id KeyVault24 cho mã gói {product_code}.")
+
     async def clone_windows_keys(self, product_code: str, count: int) -> list[str]:
-        master = self.config.master_key_for(product_code)
-        if not master:
-            raise KeyVaultConfigError(f"Chưa cấu hình master key cho {product_code} trong .env.")
-        body = await self._post("/v1/variations", {"key": master, "count": count})
-        raw_keys = body.get("keys")
+        kv_id = self._resolve_kv_product_id(product_code)
+        body = await self._post(f"/v1/products/{kv_id}/purchase", {"quantity": count})
+        data = body.get("data") if isinstance(body.get("data"), dict) else body
+        raw_keys = data.get("keys") if isinstance(data, dict) else None
+        if not raw_keys and isinstance(body.get("keys"), list):
+            raw_keys = body.get("keys")
         keys = [str(k).strip() for k in raw_keys if str(k).strip()] if isinstance(raw_keys, list) else []
+        if not keys and isinstance(data, dict):
+            single = str(data.get("key") or data.get("item") or data.get("delivery") or "").strip()
+            if single:
+                keys = [single]
         if len(keys) < count:
-            raise KeyVaultAPIError(f"Phản hồi /v1/variations chỉ có {len(keys)}/{count} key.")
-        logger.warning("KEYVAULT24 variations ok product=%s count=%s order_code=%s", product_code, count, body.get("order_code", ""))
+            raise KeyVaultAPIError(f"Phản hồi /v1/products/{kv_id}/purchase chỉ có {len(keys)}/{count} key.")
+        logger.warning(
+            "KEYVAULT24 purchase ok product=%s kv_id=%s count=%s order_code=%s",
+            product_code, kv_id, count, data.get("order_code", body.get("order_code", "")),
+        )
         return keys[:count]
 
     async def fulfill(self, order: Mapping[str, Any]) -> KeyVaultResult:
