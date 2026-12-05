@@ -6901,7 +6901,7 @@ def _auto_seed_keyvault_products() -> None:
             ("CANVA_1Y", "Canva Pro 1 Năm (Invite Email)", "CANVA", 150000, "1 năm", 365, "Mời trực tiếp vào email Canva của khách"),
             ("GET_CID", "Lấy mã Get CID Windows/Office (1 lượt)", "GETCID", 15000, "1 lượt", 1, "Nhập dãy số Installation ID (IID) để nhận mã CID"),
             ("KEY_CHECK", "Check mã lỗi & lượt kích hoạt Key (1 lượt)", "KEYCHECK", 10000, "1 lượt", 1, "Kiểm tra trạng thái key Windows / Office"),
-            ("ENVATO_DOWNLOAD", "Tải file Envato Elements / Freepik (1 lượt)", "ENVATO", "FREEPIK", "PROJECT", "VISIO", "ACCESS", 100000, "1 lượt", 1, "Gửi link file Envato hoặc Freepik để lấy link tải gốc"),
+            ("ENVATO_DOWNLOAD", "Tải file Envato Elements / Freepik (1 lượt)", "ENVATO", 100000, "1 lượt", 1, "Gửi link file Envato hoặc Freepik để lấy link tải gốc"),
         ]
         for p in found:
             conn = sqlite3.connect(p)
