@@ -179,7 +179,7 @@ PRODUCT_ORDER = [
     "AUTODESK",
     "GETCID",
     "KEYCHECK",
-    "ENVATO",
+    "ENVATO", "FREEPIK", "PROJECT", "VISIO", "ACCESS",
 ]
 CATALOG_DISPLAY_NAMES = {
     "CAPCUT": "CAPCUT PRO",
@@ -1012,7 +1012,7 @@ def _reservation_product_code(product_name: str, package_code: str = "") -> str:
 
 def _menu_available_count(product_key: str) -> int:
     _kv_cfg = _keyvault_config()
-    if str(product_key or "").strip().upper() in {"WINDOWS", "OFFICE", "AUTODESK", "CANVA", "GETCID", "KEYCHECK", "ENVATO"}:
+    if str(product_key or "").strip().upper() in {"WINDOWS", "OFFICE", "PROJECT", "VISIO", "ACCESS", "FREEPIK", "AUTODESK", "CANVA", "GETCID", "KEYCHECK", "ENVATO"}:
         return max(1, _kv_cfg.stock_display)
     normalized_key = product_key.upper()
     product_code = _menu_stock_product_code(normalized_key)
@@ -1328,7 +1328,7 @@ def _create_sales_order(
         "inventory_source": "keyvault",
     }
     kv_code_check = str(selected_package_code or reservation_product_code or product_name or "").strip().upper()
-    kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
+    kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "PROJECT", "VISIO", "ACCESS", "FREEPIK", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
     use_keyvault = bool(_keyvault_config().serves(kv_code_check) or kv_code_check.startswith(kv_prefixes))
     product_code = reservation_product_code if reserve_with_sqlite and not use_keyvault else ""
     if use_keyvault:
@@ -1575,7 +1575,7 @@ def _catalog_category_items(product_group: str = "account") -> list[dict[str, ob
                     seen_codes.add(lookup_key)
                 for row in rows:
                     product_code = str(row["product_code"]).upper()
-                    if product_code.startswith(("CHATGPT_", "WINDOWS_", "WIN10", "WIN11", "OFFICE_", "CAPCUT_", "GEMINI_", "CLAUDE_", "GROK_", "SUPERGROK_", "CANVA_", "AUTODESK_", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO_")):
+                    if product_code.startswith(("CHATGPT_", "CHATGPT ", "PROJECT_", "VISIO_", "ACCESS_", "FREEPIK_", "WINDOWS_", "WIN10", "WIN11", "OFFICE_", "CAPCUT_", "GEMINI_", "CLAUDE_", "GROK_", "SUPERGROK_", "CANVA_", "AUTODESK_", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO_")):
                         continue
                     lookup_key = _menu_stock_product_code(product_code)
                     if lookup_key and lookup_key not in seen_codes:
@@ -3245,7 +3245,30 @@ def _packages_for_product(product_name: str) -> list[dict[str, object]]:
             "CANVA": [{"id": "CANVA_1Y", "product_code": "CANVA_1Y", "package_code": "CANVA_1Y", "display_name": "Canva Pro 1 N\u0103m (Invite Email)", "price_vnd": 150000, "available_count": 99}],
             "GETCID": [{"id": "GET_CID", "product_code": "GET_CID", "package_code": "GET_CID", "display_name": "L\u1ea5y m\u00e3 Get CID Windows/Office (1 l\u01b0\u1ee3t)", "price_vnd": 15000, "available_count": 99}],
             "KEYCHECK": [{"id": "KEY_CHECK", "product_code": "KEY_CHECK", "package_code": "KEY_CHECK", "display_name": "Check m\u00e3 l\u1ed7i & l\u01b0\u1ee3t k\u00edch ho\u1ea1t Key (1 l\u01b0\u1ee3t)", "price_vnd": 10000, "available_count": 99}],
-            "ENVATO": [{"id": "ENVATO_DOWNLOAD", "product_code": "ENVATO_DOWNLOAD", "package_code": "ENVATO_DOWNLOAD", "display_name": "T\u1ea3i file Envato Elements / Freepik (1 l\u01b0\u1ee3t)", "price_vnd": 100000, "available_count": 99}],
+            "ENVATO": [
+                {"id": "ENVATO_1M", "product_code": "ENVATO_1M", "package_code": "ENVATO_1M", "display_name": "Envato Elements 1 Th\u00e1ng", "price_vnd": 99000, "available_count": 99},
+                {"id": "ENVATO_3M", "product_code": "ENVATO_3M", "package_code": "ENVATO_3M", "display_name": "Envato Elements 3 Th\u00e1ng", "price_vnd": 199000, "available_count": 99},
+                {"id": "ENVATO_6M", "product_code": "ENVATO_6M", "package_code": "ENVATO_6M", "display_name": "Envato Elements 6 Th\u00e1ng", "price_vnd": 349000, "available_count": 99},
+                {"id": "ENVATO_12M", "product_code": "ENVATO_12M", "package_code": "ENVATO_12M", "display_name": "Envato Elements 12 Th\u00e1ng", "price_vnd": 549000, "available_count": 99},
+            ],
+            "FREEPIK": [
+                {"id": "FREEPIK_3M", "product_code": "FREEPIK_3M", "package_code": "FREEPIK_3M", "display_name": "Freepik / Magnific 3 Th\u00e1ng", "price_vnd": 199000, "available_count": 99},
+                {"id": "FREEPIK_6M", "product_code": "FREEPIK_6M", "package_code": "FREEPIK_6M", "display_name": "Freepik / Magnific 6 Th\u00e1ng", "price_vnd": 349000, "available_count": 99},
+                {"id": "FREEPIK_12M", "product_code": "FREEPIK_12M", "package_code": "FREEPIK_12M", "display_name": "Freepik / Magnific 12 Th\u00e1ng", "price_vnd": 549000, "available_count": 99},
+            ],
+            "PROJECT": [
+                {"id": "PROJECT_2016_PHONE", "product_code": "PROJECT_2016_PHONE", "package_code": "PROJECT_2016_PHONE", "display_name": "Project 2016 Professional (1 PC)", "price_vnd": 250000, "available_count": 99},
+                {"id": "PROJECT_2019_PHONE", "product_code": "PROJECT_2019_PHONE", "package_code": "PROJECT_2019_PHONE", "display_name": "Project 2019 Professional (1 PC)", "price_vnd": 290000, "available_count": 99},
+                {"id": "PROJECT_2021_PHONE", "product_code": "PROJECT_2021_PHONE", "package_code": "PROJECT_2021_PHONE", "display_name": "Project 2021 Professional (1 PC)", "price_vnd": 350000, "available_count": 99},
+            ],
+            "VISIO": [
+                {"id": "VISIO_2019_PHONE", "product_code": "VISIO_2019_PHONE", "package_code": "VISIO_2019_PHONE", "display_name": "Visio 2019 Professional (1 PC)", "price_vnd": 290000, "available_count": 99},
+                {"id": "VISIO_2021_PHONE", "product_code": "VISIO_2021_PHONE", "package_code": "VISIO_2021_PHONE", "display_name": "Visio 2021 Professional (1 PC)", "price_vnd": 350000, "available_count": 99},
+            ],
+            "ACCESS": [
+                {"id": "ACCESS_2016_ONLINE", "product_code": "ACCESS_2016_ONLINE", "package_code": "ACCESS_2016_ONLINE", "display_name": "Microsoft Access 2016 (2 PC Online)", "price_vnd": 290000, "available_count": 99},
+                {"id": "ACCESS_2021_ONLINE", "product_code": "ACCESS_2021_ONLINE", "package_code": "ACCESS_2021_ONLINE", "display_name": "Microsoft Access 2021 (2 PC Online)", "price_vnd": 350000, "available_count": 99},
+            ],
         }
         lookup = _catalog_lookup_key(product_name)
         if lookup in kv_defaults:
@@ -5316,13 +5339,13 @@ def _keyvault_config() -> keyvault_service.KeyVaultConfig:
 def _apply_keyvault_stock(package: dict[str, object]) -> dict[str, object]:
     config = _keyvault_config()
     stock_min = max(int(getattr(config, chr(115)+chr(116)+chr(111)+chr(99)+chr(107)+chr(95)+chr(100)+chr(105)+chr(115)+chr(112)+chr(108)+chr(97)+chr(121), 99) or 99), 99)
-    kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
+    kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "PROJECT", "VISIO", "ACCESS", "FREEPIK", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
     for key_field in ("package_code", "product_code", "code"):
         val = str(package.get(key_field) or "").strip().upper()
         if val and (config.serves(val) or val.startswith(kv_prefixes)):
             return {**package, "available_count": max(int(package.get("available_count") or 0), stock_min)}
     return package
-    kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
+    kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "PROJECT", "VISIO", "ACCESS", "FREEPIK", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
     for key_field in ("package_code", "product_code", "code"):
         val = str(package.get(key_field) or "").strip().upper()
         if val and (config.serves(val) or val.startswith(kv_prefixes)):
@@ -5333,7 +5356,7 @@ def _apply_keyvault_stock(package: dict[str, object]) -> dict[str, object]:
 def _apply_keyvault_category_stock(items: list[dict[str, object]]) -> list[dict[str, object]]:
     config = _keyvault_config()
     stock_min = max(int(getattr(config, chr(115)+chr(116)+chr(111)+chr(99)+chr(107)+chr(95)+chr(100)+chr(105)+chr(115)+chr(112)+chr(108)+chr(97)+chr(121), 99) or 99), 99)
-    kv_categories = {"WINDOWS", "OFFICE", "AUTODESK", "CANVA", "GETCID", "KEYCHECK", "ENVATO"}
+    kv_categories = {"WINDOWS", "OFFICE", "PROJECT", "VISIO", "ACCESS", "FREEPIK", "AUTODESK", "CANVA", "GETCID", "KEYCHECK", "ENVATO"}
     result = []
     for item in items:
         cat_key = str(item.get("category_key") or "").upper()
@@ -6517,7 +6540,7 @@ async def _on_menu_impl(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
                 }
             await _create_order_after_dtkd_ref(update, context, attach_existing_referral=True, edit=True)
             return
-        kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
+        kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "PROJECT", "VISIO", "ACCESS", "FREEPIK", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
         p_up = str(product_code or "").strip().upper()
         pkg_up = str(package_code or "").strip().upper()
         if p_up.startswith(kv_prefixes) or pkg_up.startswith(kv_prefixes):
@@ -6878,7 +6901,7 @@ def _auto_seed_keyvault_products() -> None:
             ("CANVA_1Y", "Canva Pro 1 Năm (Invite Email)", "CANVA", 150000, "1 năm", 365, "Mời trực tiếp vào email Canva của khách"),
             ("GET_CID", "Lấy mã Get CID Windows/Office (1 lượt)", "GETCID", 15000, "1 lượt", 1, "Nhập dãy số Installation ID (IID) để nhận mã CID"),
             ("KEY_CHECK", "Check mã lỗi & lượt kích hoạt Key (1 lượt)", "KEYCHECK", 10000, "1 lượt", 1, "Kiểm tra trạng thái key Windows / Office"),
-            ("ENVATO_DOWNLOAD", "Tải file Envato Elements / Freepik (1 lượt)", "ENVATO", 100000, "1 lượt", 1, "Gửi link file Envato hoặc Freepik để lấy link tải gốc"),
+            ("ENVATO_DOWNLOAD", "Tải file Envato Elements / Freepik (1 lượt)", "ENVATO", "FREEPIK", "PROJECT", "VISIO", "ACCESS", 100000, "1 lượt", 1, "Gửi link file Envato hoặc Freepik để lấy link tải gốc"),
         ]
         for p in found:
             conn = sqlite3.connect(p)

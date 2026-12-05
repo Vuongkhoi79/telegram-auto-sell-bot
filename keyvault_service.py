@@ -71,7 +71,7 @@ def normalize_product_code(raw: object) -> str:
         return WINDOWS_10_CODE
     if text in ("WINDOWS_11", "WINDOWS_11_PRO", "WINDOWS_11_PRO_ONLINE", "WINDOWS_11_PRO_RETAIL", "WINDOWS_11_PRO_OEM"):
         return WINDOWS_11_CODE
-    if text.startswith(("WINDOWS_", "WIN10", "WIN11", "OFFICE_", "AUTODESK", "CANVA", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")):
+    if text.startswith(("WINDOWS_", "WIN10", "WIN11", "OFFICE_", "PROJECT_", "VISIO_", "ACCESS_", "FREEPIK", "AUTODESK", "CANVA", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")):
         return text
     return ""
 
@@ -306,6 +306,42 @@ class KeyVaultClient:
             return 54
         if c.startswith("CANVA"):
             return 53
+        if c == "OFFICE_2013_PRO_ONLINE":
+            return 97
+        if c.startswith("OFFICE_2013"):
+            return 100
+        if c == "OFFICE_2019_STD_ONLINE":
+            return 98
+        if c == "OFFICE_2019_HS_OEM":
+            return 102
+        if c.startswith("PROJECT_2021"):
+            return 67
+        if c.startswith("PROJECT_2019"):
+            return 72
+        if c == "PROJECT_2016_ONLINE":
+            return 105
+        if c.startswith("PROJECT_2016"):
+            return 77
+        if c.startswith("VISIO_2021"):
+            return 68
+        if c.startswith("VISIO_2019"):
+            return 74
+        if c.startswith("ACCESS_2021"):
+            return 118
+        if c.startswith("ACCESS_2016"):
+            return 117
+        if c in ("FREEPIK_12M", "FREEPIK_1Y"):
+            return 47
+        if c == "FREEPIK_6M":
+            return 46
+        if c.startswith("FREEPIK"):
+            return 45
+        if c in ("ENVATO_12M", "ENVATO_1Y"):
+            return 42
+        if c == "ENVATO_6M":
+            return 41
+        if c == "ENVATO_3M":
+            return 40
         if c.startswith("ENVATO"):
             return 39
         if c.startswith(("GET_CID", "GETCID")):
