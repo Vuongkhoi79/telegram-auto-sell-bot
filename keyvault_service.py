@@ -63,12 +63,16 @@ class KeyVaultAPIError(KeyVaultError):
 
 def normalize_product_code(raw: object) -> str:
     text = re.sub(r"[\s_-]+", "_", str(raw or "").strip().upper())
+    if not text:
+        return ""
     if text.startswith("OFFICE_365"):
         return OFFICE_365_CODE
-    if text.startswith("WINDOWS_10"):
+    if text in ("WINDOWS_10", "WINDOWS_10_PRO", "WINDOWS_10_PRO_ONLINE", "WINDOWS_10_PRO_RETAIL", "WINDOWS_10_PRO_OEM"):
         return WINDOWS_10_CODE
-    if text.startswith("WINDOWS_11"):
+    if text in ("WINDOWS_11", "WINDOWS_11_PRO", "WINDOWS_11_PRO_ONLINE", "WINDOWS_11_PRO_RETAIL", "WINDOWS_11_PRO_OEM"):
         return WINDOWS_11_CODE
+    if text.startswith(("WINDOWS_", "WIN10", "WIN11", "OFFICE_", "AUTODESK", "CANVA", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")):
+        return text
     return ""
 
 
@@ -121,7 +125,21 @@ class KeyVaultConfig:
         return self.api_key.upper() not in PLACEHOLDER_API_KEYS
 
     def master_key_for(self, product_code: str) -> str:
-        return {WINDOWS_10_CODE: self.win10_master_key, WINDOWS_11_CODE: self.win11_master_key}.get(product_code, "")
+        mapping = {
+            WINDOWS_10_CODE: self.win10_master_key,
+            WINDOWS_11_CODE: self.win11_master_key,
+        }
+        if product_code in mapping and mapping[product_code]:
+            return mapping[product_code]
+        env_key = f"KEYVAULT_{product_code}_MASTER_KEY"
+        val = os.environ.get(env_key, "").strip()
+        if val:
+            return val
+        if product_code.startswith("WINDOWS_10"):
+            return self.win10_master_key
+        if product_code.startswith("WINDOWS_11"):
+            return self.win11_master_key
+        return ""
 
     def serves(self, product_code: object) -> bool:
         """True when this product must be delivered through KeyVault24."""
