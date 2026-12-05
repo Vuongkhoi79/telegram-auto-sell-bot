@@ -167,7 +167,7 @@ PRODUCT_ORDER = [
     "GEMINI AI",
     "SUPERGROK AI",
     "OFFICE",
-    "WINDOWS",
+    "WINDOWS", "WINSERVER",
     "HEYGEN AI",
     "HIGGFIELD",
     "KLING",
@@ -179,7 +179,7 @@ PRODUCT_ORDER = [
     "AUTODESK",
     "GETCID",
     "KEYCHECK",
-    "ENVATO", "FREEPIK", "PROJECT", "VISIO", "ACCESS",
+    "ENVATO", "FREEPIK", "WINSERVER", "PROJECT", "VISIO", "ACCESS",
 ]
 CATALOG_DISPLAY_NAMES = {
     "CAPCUT": "CAPCUT PRO",
@@ -1012,7 +1012,7 @@ def _reservation_product_code(product_name: str, package_code: str = "") -> str:
 
 def _menu_available_count(product_key: str) -> int:
     _kv_cfg = _keyvault_config()
-    if str(product_key or "").strip().upper() in {"WINDOWS", "OFFICE", "PROJECT", "VISIO", "ACCESS", "FREEPIK", "AUTODESK", "CANVA", "GETCID", "KEYCHECK", "ENVATO"}:
+    if str(product_key or "").strip().upper() in {"WINDOWS", "WINSERVER", "OFFICE", "WINSERVER", "PROJECT", "VISIO", "ACCESS", "FREEPIK", "AUTODESK", "CANVA", "GETCID", "KEYCHECK", "ENVATO"}:
         return max(1, _kv_cfg.stock_display)
     normalized_key = product_key.upper()
     product_code = _menu_stock_product_code(normalized_key)
@@ -1328,7 +1328,7 @@ def _create_sales_order(
         "inventory_source": "keyvault",
     }
     kv_code_check = str(selected_package_code or reservation_product_code or product_name or "").strip().upper()
-    kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "PROJECT", "VISIO", "ACCESS", "FREEPIK", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
+    kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "WINSERVER", "PROJECT", "VISIO", "ACCESS", "FREEPIK", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
     use_keyvault = bool(_keyvault_config().serves(kv_code_check) or kv_code_check.startswith(kv_prefixes))
     product_code = reservation_product_code if reserve_with_sqlite and not use_keyvault else ""
     if use_keyvault:
@@ -1578,6 +1578,8 @@ def _catalog_category_items(product_group: str = "account") -> list[dict[str, ob
                     if product_code.startswith(("CHATGPT_", "CHATGPT ", "PROJECT_", "VISIO_", "ACCESS_", "FREEPIK_", "WINDOWS_", "WIN10", "WIN11", "OFFICE_", "CAPCUT_", "GEMINI_", "CLAUDE_", "GROK_", "SUPERGROK_", "CANVA_", "AUTODESK_", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO_")):
                         continue
                     lookup_key = _menu_stock_product_code(product_code)
+                    if "CHATGPT PLUS" in product_code or "CHATGPT_PLUS" in product_code or product_code.startswith("WINSERVER_"):
+                        continue
                     if lookup_key and lookup_key not in seen_codes:
                         catalog_items.append(
                             {
@@ -3255,6 +3257,33 @@ def _packages_for_product(product_name: str) -> list[dict[str, object]]:
                 {"id": "FREEPIK_3M", "product_code": "FREEPIK_3M", "package_code": "FREEPIK_3M", "display_name": "Freepik / Magnific 3 Th\u00e1ng", "price_vnd": 199000, "available_count": 99},
                 {"id": "FREEPIK_6M", "product_code": "FREEPIK_6M", "package_code": "FREEPIK_6M", "display_name": "Freepik / Magnific 6 Th\u00e1ng", "price_vnd": 349000, "available_count": 99},
                 {"id": "FREEPIK_12M", "product_code": "FREEPIK_12M", "package_code": "FREEPIK_12M", "display_name": "Freepik / Magnific 12 Th\u00e1ng", "price_vnd": 549000, "available_count": 99},
+            ],
+            "WINSERVER": [
+                {"id": "WINSERVER_KV_234", "product_code": "WINSERVER_KV_234", "package_code": "WINSERVER_KV_234", "display_name": 'Windows Server 2012 Datacenter 5PC (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_236", "product_code": "WINSERVER_KV_236", "package_code": "WINSERVER_KV_236", "display_name": 'Windows Server 2012 R2 Datacenter 5PC (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_237", "product_code": "WINSERVER_KV_237", "package_code": "WINSERVER_KV_237", "display_name": 'Windows Server 2012 R2 Essentials 5PC (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_238", "product_code": "WINSERVER_KV_238", "package_code": "WINSERVER_KV_238", "display_name": 'Windows Server 2012 R2 Remote Desktop Services Device connections (50) CAL (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_239", "product_code": "WINSERVER_KV_239", "package_code": "WINSERVER_KV_239", "display_name": 'Windows Server 2012 R2 Remote Desktop Services User connections (50) CAL (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_240", "product_code": "WINSERVER_KV_240", "package_code": "WINSERVER_KV_240", "display_name": 'Windows Server 2012 R2 Standard 5PC (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_241", "product_code": "WINSERVER_KV_241", "package_code": "WINSERVER_KV_241", "display_name": 'Windows Server 2012 Remote Desktop Services Device connections (50) CAL (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_242", "product_code": "WINSERVER_KV_242", "package_code": "WINSERVER_KV_242", "display_name": 'Windows Server 2012 Remote Desktop Services User connections (50) CAL (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_243", "product_code": "WINSERVER_KV_243", "package_code": "WINSERVER_KV_243", "display_name": 'Windows Server 2012 Standard 5PC (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_245", "product_code": "WINSERVER_KV_245", "package_code": "WINSERVER_KV_245", "display_name": 'Windows Server 2016 Essentials 5PC (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_246", "product_code": "WINSERVER_KV_246", "package_code": "WINSERVER_KV_246", "display_name": 'Windows Server 2016 Remote Desktop Services Device connections (50) CAL (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_247", "product_code": "WINSERVER_KV_247", "package_code": "WINSERVER_KV_247", "display_name": 'Windows Server 2016 Remote Desktop Services User connections (50) CAL (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_252", "product_code": "WINSERVER_KV_252", "package_code": "WINSERVER_KV_252", "display_name": 'Windows Server 2019 Essentials 5PC (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_260", "product_code": "WINSERVER_KV_260", "package_code": "WINSERVER_KV_260", "display_name": 'Windows Server 2022 Datacenter 5PC (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_292", "product_code": "WINSERVER_KV_292", "package_code": "WINSERVER_KV_292", "display_name": 'Windows Server 2025 Datacenter (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_116", "product_code": "WINSERVER_KV_116", "package_code": "WINSERVER_KV_116", "display_name": 'Windows Server 2022 Standard Retail Online (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_114", "product_code": "WINSERVER_KV_114", "package_code": "WINSERVER_KV_114", "display_name": 'Windows Server 2012 R2 Datacenter Retail Phone (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_113", "product_code": "WINSERVER_KV_113", "package_code": "WINSERVER_KV_113", "display_name": 'Windows Server 2016 Datacenter Retail Phone (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_111", "product_code": "WINSERVER_KV_111", "package_code": "WINSERVER_KV_111", "display_name": 'Windows Server 2012 R2 Standard Retail Phone (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_108", "product_code": "WINSERVER_KV_108", "package_code": "WINSERVER_KV_108", "display_name": 'Windows Server 2022 Standard Retail Phone (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_107", "product_code": "WINSERVER_KV_107", "package_code": "WINSERVER_KV_107", "display_name": 'Windows Server 2025 Standard Retail Phone (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_106", "product_code": "WINSERVER_KV_106", "package_code": "WINSERVER_KV_106", "display_name": 'Windows Server 2019 Standard Retail Phone (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_79", "product_code": "WINSERVER_KV_79", "package_code": "WINSERVER_KV_79", "display_name": 'Windows Server 2019 Phone (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_73", "product_code": "WINSERVER_KV_73", "package_code": "WINSERVER_KV_73", "display_name": 'Windows Server 2022 Datacenter Phone (1 PC)', "price_vnd": 1500000, "available_count": 99},
+                {"id": "WINSERVER_KV_66", "product_code": "WINSERVER_KV_66", "package_code": "WINSERVER_KV_66", "display_name": 'Windows Server 2022 Standard Phone (1 PC)', "price_vnd": 1500000, "available_count": 99},
             ],
             "PROJECT": [
                 {"id": "PROJECT_2016_PHONE", "product_code": "PROJECT_2016_PHONE", "package_code": "PROJECT_2016_PHONE", "display_name": "Project 2016 Professional (1 PC)", "price_vnd": 350000, "available_count": 99},
@@ -5339,13 +5368,13 @@ def _keyvault_config() -> keyvault_service.KeyVaultConfig:
 def _apply_keyvault_stock(package: dict[str, object]) -> dict[str, object]:
     config = _keyvault_config()
     stock_min = max(int(getattr(config, chr(115)+chr(116)+chr(111)+chr(99)+chr(107)+chr(95)+chr(100)+chr(105)+chr(115)+chr(112)+chr(108)+chr(97)+chr(121), 99) or 99), 99)
-    kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "PROJECT", "VISIO", "ACCESS", "FREEPIK", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
+    kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "WINSERVER", "PROJECT", "VISIO", "ACCESS", "FREEPIK", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
     for key_field in ("package_code", "product_code", "code"):
         val = str(package.get(key_field) or "").strip().upper()
         if val and (config.serves(val) or val.startswith(kv_prefixes)):
             return {**package, "available_count": max(int(package.get("available_count") or 0), stock_min)}
     return package
-    kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "PROJECT", "VISIO", "ACCESS", "FREEPIK", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
+    kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "WINSERVER", "PROJECT", "VISIO", "ACCESS", "FREEPIK", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
     for key_field in ("package_code", "product_code", "code"):
         val = str(package.get(key_field) or "").strip().upper()
         if val and (config.serves(val) or val.startswith(kv_prefixes)):
@@ -5356,7 +5385,7 @@ def _apply_keyvault_stock(package: dict[str, object]) -> dict[str, object]:
 def _apply_keyvault_category_stock(items: list[dict[str, object]]) -> list[dict[str, object]]:
     config = _keyvault_config()
     stock_min = max(int(getattr(config, chr(115)+chr(116)+chr(111)+chr(99)+chr(107)+chr(95)+chr(100)+chr(105)+chr(115)+chr(112)+chr(108)+chr(97)+chr(121), 99) or 99), 99)
-    kv_categories = {"WINDOWS", "OFFICE", "PROJECT", "VISIO", "ACCESS", "FREEPIK", "AUTODESK", "CANVA", "GETCID", "KEYCHECK", "ENVATO"}
+    kv_categories = {"WINDOWS", "WINSERVER", "OFFICE", "WINSERVER", "PROJECT", "VISIO", "ACCESS", "FREEPIK", "AUTODESK", "CANVA", "GETCID", "KEYCHECK", "ENVATO"}
     result = []
     for item in items:
         cat_key = str(item.get("category_key") or "").upper()
@@ -6540,7 +6569,7 @@ async def _on_menu_impl(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
                 }
             await _create_order_after_dtkd_ref(update, context, attach_existing_referral=True, edit=True)
             return
-        kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "PROJECT", "VISIO", "ACCESS", "FREEPIK", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
+        kv_prefixes = ("WINDOWS", "WIN10", "WIN11", "WIN_", "OFFICE", "AUTODESK", "CANVA", "WINSERVER", "PROJECT", "VISIO", "ACCESS", "FREEPIK", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")
         p_up = str(product_code or "").strip().upper()
         pkg_up = str(package_code or "").strip().upper()
         if p_up.startswith(kv_prefixes) or pkg_up.startswith(kv_prefixes):

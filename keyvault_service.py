@@ -71,7 +71,7 @@ def normalize_product_code(raw: object) -> str:
         return WINDOWS_10_CODE
     if text in ("WINDOWS_11", "WINDOWS_11_PRO", "WINDOWS_11_PRO_ONLINE", "WINDOWS_11_PRO_RETAIL", "WINDOWS_11_PRO_OEM"):
         return WINDOWS_11_CODE
-    if text.startswith(("WINDOWS_", "WIN10", "WIN11", "OFFICE_", "PROJECT_", "VISIO_", "ACCESS_", "FREEPIK", "AUTODESK", "CANVA", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")):
+    if text.startswith(("WINSERVER_", "WINDOWS_", "WIN10", "WIN11", "OFFICE_", "PROJECT_", "VISIO_", "ACCESS_", "FREEPIK", "AUTODESK", "CANVA", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO")):
         return text
     return ""
 
@@ -298,6 +298,57 @@ class KeyVaultClient:
             return 59
         if c.startswith("OFFICE_2024"):
             return 20
+        # Windows Server 1PC (< $7)
+        if c == "WINSERVER_KV_234":
+            return 234
+        if c == "WINSERVER_KV_236":
+            return 236
+        if c == "WINSERVER_KV_237":
+            return 237
+        if c == "WINSERVER_KV_238":
+            return 238
+        if c == "WINSERVER_KV_239":
+            return 239
+        if c == "WINSERVER_KV_240":
+            return 240
+        if c == "WINSERVER_KV_241":
+            return 241
+        if c == "WINSERVER_KV_242":
+            return 242
+        if c == "WINSERVER_KV_243":
+            return 243
+        if c == "WINSERVER_KV_245":
+            return 245
+        if c == "WINSERVER_KV_246":
+            return 246
+        if c == "WINSERVER_KV_247":
+            return 247
+        if c == "WINSERVER_KV_252":
+            return 252
+        if c == "WINSERVER_KV_260":
+            return 260
+        if c == "WINSERVER_KV_292":
+            return 292
+        if c == "WINSERVER_KV_116":
+            return 116
+        if c == "WINSERVER_KV_114":
+            return 114
+        if c == "WINSERVER_KV_113":
+            return 113
+        if c == "WINSERVER_KV_111":
+            return 111
+        if c == "WINSERVER_KV_108":
+            return 108
+        if c == "WINSERVER_KV_107":
+            return 107
+        if c == "WINSERVER_KV_106":
+            return 106
+        if c == "WINSERVER_KV_79":
+            return 79
+        if c == "WINSERVER_KV_73":
+            return 73
+        if c == "WINSERVER_KV_66":
+            return 66
         # Windows 10 / 11
         if c.startswith(("WINDOWS_10", "WINDOWS_11", "WIN10", "WIN11")):
             return 23
