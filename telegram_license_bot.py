@@ -1575,6 +1575,8 @@ def _catalog_category_items(product_group: str = "account") -> list[dict[str, ob
                     seen_codes.add(lookup_key)
                 for row in rows:
                     product_code = str(row["product_code"]).upper()
+                    if product_code.startswith(("CHATGPT_", "WINDOWS_", "WIN10", "WIN11", "OFFICE_", "CAPCUT_", "GEMINI_", "CLAUDE_", "GROK_", "SUPERGROK_", "CANVA_", "AUTODESK_", "GET_CID", "GETCID", "KEY_CHECK", "KEYCHECK", "ENVATO_")):
+                        continue
                     lookup_key = _menu_stock_product_code(product_code)
                     if lookup_key and lookup_key not in seen_codes:
                         catalog_items.append(
@@ -6888,13 +6890,13 @@ def _auto_seed_keyvault_products() -> None:
                     cur.execute("SELECT id FROM products WHERE code=?", (code,))
                     if cur.fetchone():
                         cur.execute(
-                            "UPDATE products SET name=?, active=1, price_vnd=?, duration=?, warranty_days=?, note=?, menu_order=?, show_in_menu=1, category_key=?, updated_at=? WHERE code=?",
+                            "UPDATE products SET name=?, active=1, price_vnd=?, duration=?, warranty_days=?, note=?, menu_order=?, show_in_menu=0, category_key=?, updated_at=? WHERE code=?",
                             (name, price, dur, w_days, note, idx, cat_key, now, code)
                         )
                     else:
                         cur.execute(
                             """INSERT INTO products (id, code, name, active, delivery_type, created_at, updated_at, category, account_type, duration, price_vnd, warranty_days, note, menu_order, show_in_menu, product_group, category_key, description)
-                               VALUES (?, ?, ?, 1, 'account', ?, ?, 'account', 'account', ?, ?, ?, ?, ?, 1, 'account', ?, ?)""",
+                               VALUES (?, ?, ?, 1, 'account', ?, ?, 'account', 'account', ?, ?, ?, ?, ?, 0, 'account', ?, ?)""",
                             (str(uuid.uuid4()), code, name, now, now, dur, price, w_days, note, idx, cat_key, note)
                         )
                 if "packages" in tables:
